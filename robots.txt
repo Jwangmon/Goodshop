@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://petbab-checker.pages.dev/sitemap.xml
