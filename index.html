@@ -1,0 +1,2267 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>펫밥체커 — 반려동물 먹어도 돼? · 급여량 · 돌봄 백과</title>
+<meta name="description" content="강아지·고양이·햄스터·토끼·앵무새·고슴도치·거북이·도마뱀·열대어까지 11종 반려동물 121가지 음식 가능 여부, 응급 대처, 사료량 계산기, 품종별 돌봄 가이드를 한눈에 확인하세요.">
+<meta name="keywords" content="반려동물 먹어도 돼, 강아지 먹어도 되는 음식, 고양이 먹어도 되는 음식, 사료량 계산기, 펫밥체커, 특수동물 먹이">
+<meta property="og:type" content="website">
+<meta property="og:title" content="펫밥체커 — 반려동물 먹어도 돼? · 급여량 · 돌봄 백과">
+<meta property="og:description" content="11종 반려동물 식성·품종별 121가지 음식 판정, 24시 응급 병원 찾기, 사료량 계산기까지 한 번에!">
+<meta property="og:image" content="icon.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="icon.png">
+<style>
+  /*
+    Concept:
+    1) 동물병원 대기실의 따뜻한 안내 보드 (소프트 크림 + 코랄 오렌지 포인트)
+    2) 반려동물 수첩 & 컬러 라벨 인덱스 (종별 컬러 칩 + 신호등 판정)
+    3) 펫샵 간식 진열대 라벨
+    Chosen: 따뜻한 동물병원 안내 보드 + 컬러 신호등 라벨.
+    Light ground: #FFF9F2, Dark ground: #141210, Accent: #FF6B4A
+  */
+  :root {
+    --ground: #FFF9F2;
+    --card: #FFFFFF;
+    --fill: #F5EFE7;
+    --text: #1B1714;
+    --quiet: #6D655E;
+    --faint: #A39A91;
+    --accent: #FF6B4A;
+    --accent-soft: rgba(255, 107, 74, 0.13);
+    --on-accent: #FFFFFF;
+    --green: #16804B;
+    --green-bg: #E7F6EE;
+    --amber: #C26400;
+    --amber-bg: #FFF3E0;
+    --red: #D62E24;
+    --red-bg: #FDECEB;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #141210;
+      --card: #1F1C19;
+      --fill: rgba(255, 245, 235, 0.08);
+      --text: #F7F3EE;
+      --quiet: #BEB5AC;
+      --faint: #847B73;
+      --accent: #FF7E5F;
+      --accent-soft: rgba(255, 126, 95, 0.18);
+      --on-accent: #141210;
+      --green: #4CD48B;
+      --green-bg: rgba(76, 212, 139, 0.16);
+      --amber: #FFB54C;
+      --amber-bg: rgba(255, 181, 76, 0.16);
+      --red: #FF6E66;
+      --red-bg: rgba(255, 110, 102, 0.16);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px 16px calc(36px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .header-banner {
+    background: linear-gradient(135deg, #FF7A59 0%, #FF9F5A 100%);
+    color: #FFFFFF;
+    border-radius: 22px;
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .header-banner img { width: 44px; height: 44px; flex-shrink: 0; }
+  .header-banner h1 {
+    margin: 0;
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 23px;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .header-banner p { margin: 4px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.90); }
+  .seg-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--fill);
+    padding: 4px;
+    border-radius: 16px;
+    gap: 4px;
+  }
+  .seg-3 button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--quiet);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    min-height: 44px;
+    padding: 0 6px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .seg-3 button:active { transform: scale(0.97); }
+  .seg-3 button.active { background: var(--accent); color: #FFFFFF; }
+  .card { background: var(--card); border-radius: 20px; padding: 16px; }
+  .species-grid {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .species-grid::-webkit-scrollbar { display: none; }
+  .sp-btn {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 120ms ease-out;
+  }
+  .sp-btn:active { transform: scale(0.96); }
+  .sp-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .search-box { position: relative; width: 100%; }
+  .search-box svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--accent);
+    pointer-events: none;
+  }
+  input[type="text"], input[type="number"], select {
+    appearance: none;
+    width: 100%;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 14px;
+    padding: 12px 14px;
+    min-height: 46px;
+    outline: none;
+  }
+  .search-box input { padding-left: 42px; font-weight: 500; }
+  input:focus, select:focus { box-shadow: 0 0 0 2px var(--accent); }
+  .chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 120ms ease-out;
+  }
+  .chip:active { transform: scale(0.97); }
+  .chip.selected[data-filter="all"] { background: var(--text); color: var(--card); }
+  .chip.selected[data-filter="ok"] { background: var(--green); color: #FFFFFF; }
+  .chip.selected[data-filter="warn"] { background: var(--amber); color: #FFFFFF; }
+  .chip.selected[data-filter="no"] { background: var(--red); color: #FFFFFF; }
+
+  .summary-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sum-pill {
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .sum-pill.ok { background: var(--green-bg); color: var(--green); }
+  .sum-pill.warn { background: var(--amber-bg); color: var(--amber); }
+  .sum-pill.no { background: var(--red-bg); color: var(--red); }
+
+  .food-list { display: flex; flex-direction: column; gap: 10px; }
+  .food-item {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 15px 16px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 120ms ease-out;
+  }
+  .food-item:active { transform: scale(0.99); }
+  .food-item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; }
+  .food-item.st-ok::before { background: var(--green); }
+  .food-item.st-warn::before { background: var(--amber); }
+  .food-item.st-no::before { background: var(--red); }
+
+  .food-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 4px; }
+  .food-name { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .food-cat {
+    font-size: 12px; font-weight: 600; color: var(--quiet);
+    background: var(--fill); padding: 2px 8px; border-radius: 999px;
+  }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 700; flex-shrink: 0;
+  }
+  .status-pill.ok { background: var(--green-bg); color: var(--green); }
+  .status-pill.warn { background: var(--amber-bg); color: var(--amber); }
+  .status-pill.no { background: var(--red-bg); color: var(--red); }
+
+  .food-summary { margin: 7px 0 0; padding-left: 4px; font-size: 13.5px; color: var(--quiet); line-height: 1.45; }
+  .food-detail {
+    margin-top: 12px; margin-left: 4px; background: var(--fill);
+    border-radius: 12px; padding: 12px; font-size: 13px; line-height: 1.5; display: none;
+  }
+  .food-item.open .food-detail { display: flex; flex-direction: column; gap: 8px; }
+  .food-tip { margin: 0; color: var(--text); }
+  .food-ad {
+    padding: 8px 10px; border-radius: 10px;
+    background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 700;
+  }
+  .emergency-box {
+    background: var(--red-bg);
+    border-radius: 12px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .emergency-box strong { color: var(--red); font-size: 13px; }
+  .emergency-box p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--text); }
+  .hosp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: var(--red);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    align-self: flex-start;
+  }
+
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 740px) { .grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+  .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .hero {
+    background: #1B1714 url(_platform/backdrops/c4.jpg) center / cover;
+    color: #FFFFFF;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .hero-label { font-size: 13px; color: rgba(255, 255, 255, 0.78); font-weight: 600; }
+  .badge {
+    display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, 0.16); color: #FFFFFF;
+  }
+  .hero-main { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .hero-num { font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+  .hero-unit { font-size: 18px; font-weight: 600; color: rgba(255, 255, 255, 0.82); }
+  .hero-sub { font-size: 13.5px; color: rgba(255, 255, 255, 0.84); line-height: 1.45; }
+  .hero-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .hero-stat { background: rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 10px; min-width: 0; }
+  .hero-stat .k { font-size: 11.5px; color: rgba(255, 255, 255, 0.74); }
+  .hero-stat .v { margin-top: 3px; font-size: 14px; font-weight: 700; color: #FFFFFF; }
+
+  .section-title { margin: 0 0 10px; font-size: 15.5px; font-weight: 700; }
+  .fields { display: flex; flex-direction: column; gap: 12px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field label { font-size: 12.5px; color: var(--quiet); font-weight: 600; }
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  .unit-tag { position: absolute; right: 12px; font-size: 13px; font-weight: 600; color: var(--quiet); pointer-events: none; }
+  .has-unit input { padding-right: 48px; }
+  .note { font-size: 13.5px; color: var(--quiet); line-height: 1.55; margin: 0; }
+  .why-box {
+    background: var(--accent-soft);
+    border-radius: 14px;
+    padding: 13px 14px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .why-box strong { color: var(--accent); display: block; margin-bottom: 4px; }
+
+  .care-block { border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .care-block.basic { background: var(--fill); }
+  .care-block.train { background: var(--green-bg); }
+  .care-block.dont { background: var(--red-bg); }
+  .care-block.alert { background: var(--amber-bg); }
+  .care-head { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .care-block.train .care-head { color: var(--green); }
+  .care-block.dont .care-head { color: var(--red); }
+  .care-block.alert .care-head { color: var(--amber); }
+  .care-ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; line-height: 1.5; color: var(--text); }
+  .hidden { display: none !important; }
+  svg.glyph { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .subtype-row {
+    display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .subtype-row::-webkit-scrollbar { display: none; }
+  .sub-chip {
+    flex: 0 0 auto; border: 1px solid var(--line); background: var(--fill);
+    color: var(--quiet); border-radius: 999px; padding: 6px 12px;
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s;
+  }
+  .sub-chip.active {
+    background: var(--accent-soft); color: var(--accent); border-color: var(--accent);
+  }
+  .subtype-banner {
+    background: var(--fill); border-left: 3px solid var(--accent);
+    border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5;
+    color: var(--text); margin-bottom: 10px;
+  }
+  .subtype-banner strong { color: var(--accent); display: block; margin-bottom: 2px; font-size: 13px; }
+  .sub-tip {
+    background: rgba(255, 107, 74, 0.09); border: 1px dashed rgba(255, 107, 74, 0.45);
+    border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.45;
+    color: var(--text);
+  }
+  .sub-tip strong { color: var(--accent); }
+  .care-block.subtype {
+    background: rgba(255, 107, 74, 0.08); border: 1px solid rgba(255, 107, 74, 0.35);
+  }
+  .partner-slot {
+    margin-top: 14px; padding: 12px 14px; border-radius: 14px;
+    background: var(--card); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .partner-slot.hidden { display: none; }
+  .partner-slot-meta { font-size: 11px; color: var(--faint); margin-bottom: 2px; }
+  .partner-slot-title { font-size: 13px; font-weight: 700; color: var(--text); }
+  .partner-slot-btn {
+    flex-shrink: 0; padding: 8px 12px; border-radius: 10px;
+    background: var(--accent); color: var(--on-accent); text-decoration: none;
+    font-size: 12px; font-weight: 700;
+  }
+  .site-footer {
+    margin-top: 18px; padding: 14px 12px calc(18px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line); text-align: center;
+    font-size: 11.5px; line-height: 1.55; color: var(--quiet);
+  }
+  .site-footer strong { color: var(--text); }
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="glyph-search" viewBox="0 0 24 24">
+    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+  </symbol>
+</svg>
+
+<div class="wrap">
+  <header class="header-banner">
+    <img src="icon.png" alt="펫밥체커" style="border-radius:14px;">
+    <div>
+      <h1>펫밥체커</h1>
+      <p>11종 식성별 먹거리 · 응급대처 · 급여량 · 돌봄·교육 백과</p>
+    </div>
+  </header>
+
+  <nav class="seg-3" role="tablist">
+    <button id="tab-food" class="active" type="button" role="tab">먹어도 돼?</button>
+    <button id="tab-calc" type="button" role="tab">급여량 가이드</button>
+    <button id="tab-care" type="button" role="tab">돌봄 · 교육</button>
+  </nav>
+
+  <!-- 1. 음식 검색 탭 -->
+  <main id="panel-food" class="col">
+    <section class="card" style="display:flex; flex-direction:column; gap:12px;">
+      <div class="species-grid" id="species-grid">
+        <button type="button" class="sp-btn active" data-species="dog">🐶 강아지</button>
+        <button type="button" class="sp-btn" data-species="cat">🐱 고양이</button>
+        <button type="button" class="sp-btn" data-species="hamster">🐹 햄스터</button>
+        <button type="button" class="sp-btn" data-species="rabbit">🐰 토끼</button>
+        <button type="button" class="sp-btn" data-species="parrot">🦜 앵무새</button>
+        <button type="button" class="sp-btn" data-species="hedgehog">🦔 고슴도치</button>
+        <button type="button" class="sp-btn" data-species="turtle_water">🐢 반수생 거북</button>
+        <button type="button" class="sp-btn" data-species="turtle_land">🐢 육지거북(초식)</button>
+        <button type="button" class="sp-btn" data-species="gecko">🦎 게코(충식)</button>
+        <button type="button" class="sp-btn" data-species="bearded">🦎 비어디(잡식)</button>
+        <button type="button" class="sp-btn" data-species="fish">🐠 열대어·물고기</button>
+      </div>
+      <div class="subtype-row" id="food-subtype-row"></div>
+      <div class="subtype-banner hidden" id="food-subtype-banner"></div>
+
+      <div class="search-box">
+        <svg class="glyph"><use href="#glyph-search"></use></svg>
+        <input id="food-q" type="text" placeholder="음식 검색 (예: 포도, 참외, 두부, 멸치, 떡, 라면, 완두콩)">
+      </div>
+
+      <div class="chips" id="filter-chips">
+        <button type="button" class="chip selected" data-filter="all">전체</button>
+        <button type="button" class="chip" data-filter="ok">급여 가능</button>
+        <button type="button" class="chip" data-filter="warn">소량·주의</button>
+        <button type="button" class="chip" data-filter="no">절대 금지</button>
+      </div>
+
+      <div class="chips" id="quick-foods">
+        <button type="button" class="chip" data-quick="포도">포도</button>
+        <button type="button" class="chip" data-quick="참외">참외·수박</button>
+        <button type="button" class="chip" data-quick="두부">두부</button>
+        <button type="button" class="chip" data-quick="멸치">멸치·고등어</button>
+        <button type="button" class="chip" data-quick="떡">떡·빵·라면</button>
+        <button type="button" class="chip" data-quick="아보카도">아보카도</button>
+        <button type="button" class="chip" data-quick="밀웜">밀웜</button>
+        <button type="button" class="chip" data-quick="완두콩">완두콩</button>
+      </div>
+    </section>
+
+    <div class="summary-strip" id="summary-strip">
+      <div class="sum-pill ok"><span>급여 가능</span><span id="cnt-ok">0</span></div>
+      <div class="sum-pill warn"><span>소량·주의</span><span id="cnt-warn">0</span></div>
+      <div class="sum-pill no"><span>절대 금지</span><span id="cnt-no">0</span></div>
+    </div>
+
+    <div class="food-list" id="food-list"></div>
+  </main>
+
+  <!-- 2. 사료·급여량 탭 -->
+  <main id="panel-calc" class="grid hidden">
+    <div class="col">
+      <section class="card hero">
+        <div class="hero-top">
+          <span class="hero-label">하루 권장 급여량</span>
+          <span class="badge" id="calc-badge">강아지 · 중성화 성체</span>
+        </div>
+        <div class="hero-main">
+          <span class="hero-num" id="daily-gram">0</span>
+          <span class="hero-unit" id="daily-unit">g / 하루</span>
+        </div>
+        <div class="hero-sub" id="calc-desc">한 끼당 약 0g씩 급여하면 딱 맞아요.</div>
+        <div class="hero-grid">
+          <div class="hero-stat">
+            <div class="k" id="k1">하루 필요 열량</div>
+            <div class="v" id="v1">0 kcal</div>
+          </div>
+          <div class="hero-stat">
+            <div class="k" id="k2">간식 허용 상한</div>
+            <div class="v" id="v2">0 kcal</div>
+          </div>
+          <div class="hero-stat">
+            <div class="k" id="k3">1회 급여량</div>
+            <div class="v" id="v3">0 g</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <h2 class="section-title">왜 횟수를 나눠서 줄까요?</h2>
+          <div class="why-box">
+            <strong id="why-title">급여 횟수별 이유</strong>
+            <span id="why-desc"></span>
+          </div>
+        </div>
+        <div>
+          <h2 class="section-title">종별 핵심 식단 팁</h2>
+          <p class="note" id="species-guide-note"></p>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <h2 class="section-title">우리 아이 정보</h2>
+        <div class="fields">
+          <div class="row-2">
+            <div class="field">
+              <label for="calc-species">반려동물 종류</label>
+              <select id="calc-species">
+                <option value="dog">🐶 강아지</option>
+                <option value="cat">🐱 고양이</option>
+                <option value="hamster">🐹 햄스터</option>
+                <option value="rabbit">🐰 토끼</option>
+                <option value="parrot">🦜 앵무새</option>
+                <option value="hedgehog">🦔 고슴도치</option>
+                <option value="turtle_water">🐢 반수생 거북</option>
+                <option value="turtle_land">🐢 육지거북(초식)</option>
+                <option value="gecko">🦎 게코(충식)</option>
+                <option value="bearded">🦎 비어디(잡식)</option>
+                <option value="fish">🐠 열대어·물고기</option>
+              </select>
+            </div>
+            <div class="field has-unit">
+              <label for="calc-weight" id="weight-label">몸무게</label>
+              <div class="input-wrap">
+                <input id="calc-weight" type="number" inputmode="decimal" step="0.1" value="5.0">
+                <span class="unit-tag" id="weight-unit">kg</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="calc-stage">생애단계 · 활동량</label>
+              <select id="calc-stage">
+                <option value="neutered">중성화 성체 (표준)</option>
+                <option value="intact">미중성화 성체</option>
+                <option value="active">활동량 많음</option>
+                <option value="diet">체중 감량 · 다이어트</option>
+                <option value="senior">노령기</option>
+                <option value="growth">성장기 (아기)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="calc-meals">급여 횟수</label>
+              <select id="calc-meals">
+                <option value="2">하루 2회</option>
+                <option value="3">하루 3회</option>
+                <option value="1">하루 1회</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field has-unit" id="kcal-wrap">
+            <label for="calc-kcal">사료 열량 (100g당 · 사료 포장지 표기)</label>
+            <div class="input-wrap">
+              <input id="calc-kcal" type="number" inputmode="numeric" value="360">
+              <span class="unit-tag">kcal</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 3. 돌봄 · 교육 탭 -->
+  <main id="panel-care" class="col hidden">
+    <section class="card">
+      <div class="species-grid" id="care-species-grid">
+        <button type="button" class="sp-btn active" data-care-species="dog">🐶 강아지</button>
+        <button type="button" class="sp-btn" data-care-species="cat">🐱 고양이</button>
+        <button type="button" class="sp-btn" data-care-species="hamster">🐹 햄스터</button>
+        <button type="button" class="sp-btn" data-care-species="rabbit">🐰 토끼</button>
+        <button type="button" class="sp-btn" data-care-species="parrot">🦜 앵무새</button>
+        <button type="button" class="sp-btn" data-care-species="hedgehog">🦔 고슴도치</button>
+        <button type="button" class="sp-btn" data-care-species="turtle_water">🐢 반수생 거북</button>
+        <button type="button" class="sp-btn" data-care-species="turtle_land">🐢 육지거북</button>
+        <button type="button" class="sp-btn" data-care-species="gecko">🦎 게코(충식)</button>
+        <button type="button" class="sp-btn" data-care-species="bearded">🦎 비어디(잡식)</button>
+        <button type="button" class="sp-btn" data-care-species="fish">🐠 열대어·물고기</button>
+      </div>
+      <div class="subtype-row" id="care-subtype-row"></div>
+    </section>
+
+    <section class="card" style="display:flex; flex-direction:column; gap:12px;" id="care-body"></section>
+  </main>
+
+  <section id="partner-banner-slot" class="partner-slot hidden" aria-label="추천 용품">
+    <div>
+      <div class="partner-slot-meta">[광고] 쿠팡 파트너스 · 제휴 안내 (외부 공개 후 링크 연동)</div>
+      <div class="partner-slot-title" id="partner-slot-title">우리 아이 맞춤 사료·영양제 최저가 보기</div>
+    </div>
+    <a id="partner-slot-link" class="partner-slot-btn" href="#" target="_blank" rel="noopener nofollow">보러가기</a>
+  </section>
+
+  <footer class="site-footer">
+    <strong>⚠️ 수의학적 안내 및 면책 조항</strong><br>
+    펫밥체커의 모든 정보는 일반적 참고용 가이드이며 수의사의 전문적인 진단·치료를 대신하지 않습니다.<br>
+    반려동물 개체마다 알레르기·기저질환·체중에 따라 반응이 다를 수 있으므로, 섭취 후 이상 증상이나 응급 상황 발생 시 즉시 가까운 24시 동물병원에 내원하세요.
+  </footer>
+</div>
+
+<script>
+(function() {
+
+  // 외부 웹 공개 후 매체 등록 완료 시 아래 url에 발급된 쿠팡파트너스/제휴 링크를 넣으면 배너와 추천 버튼이 자동 활성화됩니다.
+  const AD_CONFIG = {
+    enabled: false,
+    bannerTitle: "우리 아이 맞춤 사료 · 응급 케어 용품 모아보기",
+    bannerUrl: "",
+    disclosure: "이 페이지에는 쿠팡 파트너스 활동의 일환으로 일정액의 수수료를 제공받는 제휴 링크가 포함될 수 있습니다."
+  };
+  (function initPartnerSlot() {
+    if (!AD_CONFIG.enabled || !AD_CONFIG.bannerUrl) return;
+    const slot = document.getElementById("partner-banner-slot");
+    const titleEl = document.getElementById("partner-slot-title");
+    const linkEl = document.getElementById("partner-slot-link");
+    if (slot && titleEl && linkEl) {
+      titleEl.textContent = AD_CONFIG.bannerTitle;
+      linkEl.href = AD_CONFIG.bannerUrl;
+      slot.classList.remove("hidden");
+    }
+  })();
+
+  // 11종 키: dog, cat, hamster, rabbit, parrot, hedgehog, turtle_water, turtle_land, gecko, bearded, fish
+  function mk(d, c, h, r, p, hg, tw, tl, gk, bd, f, name, cat, summary, tip, ad, emergency) {
+    return {
+      name, cat, summary, tip, ad, emergency: emergency || "",
+      st: { dog: d, cat: c, hamster: h, rabbit: r, parrot: p, hedgehog: hg, turtle_water: tw, turtle_land: tl, gecko: gk, bearded: bd, fish: f }
+    };
+  }
+
+  const FOODS = [
+    // 절대 금지 / 고위험
+    mk("no","no","warn","warn","ok","no","warn","no","no","no","no",
+      "포도 · 건포도 · 샤인머스캣", "과일",
+      "개·고양이·고슴도치·파충류에겐 급성 신부전을 일으키는 치명적 금지 음식이에요.",
+      "개·고양이·고슴도치·파충류·어류는 절대 금지! 앵무새·햄스터만 씨 빼고 극소량.",
+      "안전한 대체 간식: 동결건조 블루베리 트릿",
+      "소량(1~2알)만 먹어도 위험할 수 있어요. 억지로 소금물 먹이거나 토하게 하지 말고 섭취량과 시간을 적어 바로 병원 가세요."),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "초콜릿 · 코코아 · 브라우니", "간식",
+      "테오브로민 성분이 심장과 신경계에 강한 독성을 내어 전 종 절대 금지예요.",
+      "다크초콜릿일수록 훨씬 위험합니다. 초코우유·초코빵도 피하세요.",
+      "전용 대용품: 무설탕 캐롭 펫 쿠키",
+      "섭취 후 2시간 이내면 위세척·구토 처치가 중요해요. 먹은 초콜릿 포장지(% 함량)를 찍어 24시 병원으로 이동하세요."),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "양파 · 마늘 · 파 · 부추", "채소",
+      "적혈구를 파괴해 용혈성 빈혈을 일으키며 익혀도 독성이 남아요.",
+      "국물 요리(설렁탕·카레·라면·짜장)에 우러난 국물도 절대 금지.",
+      "안전한 보양식: 무염 황태(북어) 트릿",
+      "빈혈 증상(잇몸 창백·혈뇨·무기력)은 1~3일 뒤에도 나타날 수 있어 먹은 즉시 수의사 상담이 필요해요."),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "아보카도", "과일",
+      "퍼신(Persin) 독성으로 특히 앵무새·파충류·소동물에겐 수 시간 내 치명적이에요.",
+      "과육·껍질·씨 모두 전 종에게 주지 않는 것이 안전합니다.",
+      "오메가3 보충: 전용 연어·아마씨 오일",
+      "특히 조류·파충류는 호흡곤란이 빠르게 올 수 있어 즉시 특수동물 병원에 연락하세요."),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "자일리톨 (무설탕 껌·치약·땅콩버터)", "첨가물",
+      "급격한 저혈당 쇼크와 급성 간부전을 일으키는 매우 위험한 감미료예요.",
+      "사람 치약, 무설탕 제과류, 일부 저칼로리 땅콩버터 성분표를 꼭 확인하세요.",
+      "구강 관리: 반려동물 전용 무자일리톨 치약",
+      "10~30분 만에 혈당이 급락해 쓰러질 수 있어요. 설탕물/꿀을 잇몸에 바르며 즉시 24시 병원으로 뛰세요."),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "라면 · 떡 · 빵 · 과자 · 소시지", "가공식품",
+      "고염분·향신료·목 막힘(떡)·수질 오염(어항) 때문에 전 종 금지입니다.",
+      "특히 떡은 목에 걸려 질식하기 쉽고, 물고기 어항에 빵을 넣으면 물이 썩어 폐사해요.",
+      "전용 간식: 종별 저염 펠렛·트릿",
+      "떡이 목에 걸려 숨을 못 쉰다면 즉시 응급 처치(하임리히)와 동시에 병원으로 이동하세요. 라면 국물은 췌장염·염분 중독 위험!"),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "익힌 닭뼈 · 족발뼈 · 생선가시", "뼈/가시",
+      "익힌 뼈는 날카롭게 쪼개져 식도와 위장에 구멍(천공)을 낼 수 있어요.",
+      "치킨 뼈나 갈비뼈를 삼키지 않도록 쓰레기통을 꼭 덮어 두세요.",
+      "안전한 씹기: 전용 덴탈 츄 · 우유껌",
+      "날카로운 뼈를 삼켰을 때 억지로 토하게 하면 식도가 찢어집니다! 절대 토하게 하지 말고 X-ray 찍으러 가세요."),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "커피 · 녹차 · 술 · 에너지음료", "음료",
+      "카페인과 알코올은 심박 이상, 발작, 호흡 마비를 부릅니다.",
+      "테이블 위 남은 커피나 맥주를 핥지 못하게 바로 치워 주세요.",
+      "수분 보충: 락토프리 펫밀크",
+      "소량이라도 떨림·구토·비틀거림이 보이면 즉시 병원 응급 진료가 필요합니다."),
+    mk("warn","no","warn","no","no","no","no","no","no","no","no",
+      "백합류 · 튤립 · 카네이션 (화분)", "식물",
+      "고양이에겐 꽃가루나 화분 물만 핥아도 급성 신부전으로 치명적이에요.",
+      "고양이·파충류·초식동물 가정엔 백합과 식물을 들이지 마세요.",
+      "안전한 식물: 캣그라스(귀리새싹)",
+      "고양이가 백합 잎·꽃가루를 핥았다면 6시간 이내 치료가 생사를 가릅니다. 바로 24시 병원으로 가세요!"),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "마카다미아 · 호두 · 짠 견과류", "견과류",
+      "마카다미아는 뒷다리 마비·발열을 일으키고, 곰팡이 핀 호두는 발작을 유발해요.",
+      "소동물·앵무새도 사람용 소금 간 된 견과류는 절대 금지.",
+      "소동물 간식: 무염 해바라기씨(1~2알)",
+      "뒷다리를 떨거나 못 걸으면 즉시 수의사 진료를 받으세요."),
+    mk("warn","no","no","no","no","no","no","no","no","no","no",
+      "김 · 미역 · 다시마 (조미김 금지)", "해조류",
+      "조미김은 염분·기름 때문에 금지, 생김·염분 뺀 미역만 개에게 극소량 가능해요.",
+      "요오드 함량이 높아 갑상선·신장 질환이 있는 아이에겐 주지 마세요.",
+      "미네랄 보충: 전용 종합 영양제",
+      "조미김·방부제(실리카겔)를 통째로 삼켰다면 포장지를 챙겨 병원에 문의하세요."),
+
+    // 조건부 / 종별 주의
+    mk("ok","no","no","warn","ok","no","no","no","no","no","no",
+      "귤 · 오렌지 · 레몬 (감귤류)", "과일",
+      "강아지·앵무새는 과육 소량 OK, 고양이·파충류·햄스터·어류는 산성·오일 때문에 금지!",
+      "강아지는 하얀 속껍질과 씨를 빼고 1~2조각만. 고양이는 냄새만으로도 싫어하고 구토할 수 있어요.",
+      "비타민 간식: 동결건조 딸기·블루베리",
+      "고양이·소동물이 껍질을 씹고 침 흘림·구토를 보이면 입을 헹구고 상태를 살핀 뒤 병원 상담하세요."),
+    mk("warn","warn","warn","no","no","no","no","no","no","no","no",
+      "우유 · 요거트 · 치즈 (사람 유제품)", "유제품",
+      "유당 불내증으로 설사하기 쉬워요. 토끼·새·고슴도치·파충류·어류는 완전 금지!",
+      "개·고양이는 무가당 플레인 그릭요거트 1스푼이나 락토프리 펫밀크·무염 펫치즈만 주세요.",
+      "전용 제품: 락토프리 펫밀크 · 유산균",
+      "파충류나 토끼가 유제품을 먹어 심한 설사를 하면 탈수가 빨리 오므로 수액 처치가 필요할 수 있어요."),
+    mk("ok","ok","ok","no","ok","warn","warn","no","no","no","no",
+      "두부 (무염 · 데친 것)", "콩류",
+      "개·고양이·햄스터·앵무새에겐 부드러운 식물성 단백질이지만, 육지거북·토끼는 금지예요.",
+      "간수를 빼기 위해 물에 한 번 데쳐서 양념 없이 아주 소량만 주세요. 콩 알레르기 주의.",
+      "단백질 간식: 동결건조 닭가슴살·북어",
+      "육지거북이 두부 같은 고단백 음식을 먹으면 요산 결석·갑피 이상 원인이 됩니다."),
+    mk("ok","warn","warn","no","warn","no","ok","no","no","no","no",
+      "멸치 · 고등어 (생선류)", "어류",
+      "사람용 멸치·자반고등어는 염분이 너무 높아요. 개·고양이·반수생거북은 무염으로 데친 살만!",
+      "멸치는 물에 여러 번 우려 염분을 완전히 빼고, 고등어는 가시를 100% 발라 익혀 소량만 주세요.",
+      "염분 제로: 반려동물 전용 멸치·열빙어 트릿",
+      "생선 가시가 목에 걸려 켁켁거리면 손으로 무리하게 빼지 말고 병원에서 내시경으로 제거하세요."),
+    mk("ok","ok","ok","warn","ok","ok","warn","no","no","warn","no",
+      "참외 · 수박 · 배", "과일",
+      "수분 보충에 좋지만 씨와 껍질은 장폐색·독성 우려가 있어 과육만 줘야 해요.",
+      "육지거북·물고기는 당분 과다로 금지! 개·고양이·햄스터·비어디는 씨 빼고 소량 OK.",
+      "수분 간식: 펫 전용 과일 퓨레 · 펫밀크",
+      "참외·수박 껍질을 통째로 삼키면 장폐색으로 구토할 수 있으니 경과를 주의 깊게 보세요."),
+    mk("ok","warn","ok","no","ok","warn","no","warn","no","warn","no",
+      "고구마", "채소",
+      "강아지·햄스터·앵무새 최애 간식! 하지만 토끼·거북이·게코(충식)에겐 금지예요.",
+      "생고구마는 소화 안 되니 꼭 쪄서 껍질 빼고 주세요. 토끼는 전분 때문에 장 정체가 옵니다.",
+      "인기 간식: 100% 국내산 고구마 말랭이",
+      "토끼가 고구마를 먹고 변을 안 보면 장 정체 응급 상황이니 즉시 병원 진료 받으세요."),
+    mk("warn","warn","warn","no","warn","warn","no","no","no","no","no",
+      "시금치 · 부추", "채소",
+      "시금치는 옥살산이 많아 신장 결석 위험이 있어요. 데쳐서 개에게 극소량만.",
+      "특히 육지거북·토끼·비어디드래곤에겐 칼슘 흡수를 방해하므로 시금치는 피하는 게 좋아요.",
+      "안전한 잎채소: 청경채 · 로메인 · 치커리",
+      "요로 결석 이력이 있는 아이는 시금치를 먹지 않도록 주의하세요."),
+    mk("warn","warn","warn","no","warn","no","no","no","no","no","no",
+      "감자 (생감자·싹 절대 금지)", "채소",
+      "생감자와 싹·초록 껍질에는 솔라닌 독성이 있어 전 종 금지예요.",
+      "껍질을 두껍게 벗겨 완전히 삶은 뒤 소량만. 웬만하면 단호박으로 대체하세요.",
+      "대체 채소: 동결건조 단호박 큐브",
+      "생감자·감자 싹을 먹어 구토·설사·동공 확장이 보이면 즉시 병원으로 이동하세요."),
+    mk("ok","warn","ok","no","ok","ok","ok","no","ok","ok","warn",
+      "밀웜 · 귀뚜라미 (사육용)", "곤충",
+      "게코·비어디·고슴도치·반수생거북·햄스터의 핵심 단백질! 육지거북(초식)은 금지.",
+      "파충류 급여 시엔 반드시 칼슘+D3 파우더를 묻혀(더스팅) 주세요. 야생 곤충 금지!",
+      "파충류 필수: 칼슘+D3 파우더 & 건조 밀웜",
+      "육지거북에게 동물성 단백질(밀웜·사료)을 주면 갑피가 솟는 피라미딩과 신장 질환이 옵니다."),
+    mk("no","no","warn","no","warn","no","warn","no","ok","warn","no",
+      "파충류 슈퍼푸드 · 과일 퓨레", "전용식",
+      "크레스티드 게코 같은 잡식 게코의 주식! 충식성 레오파드 게코는 잘 안 먹어요.",
+      "물과 1:2 비율로 개어서 저녁에 주고 남은 건 다음 날 아침에 치워 주세요.",
+      "게코 주식: 과일맛 게코 슈퍼푸드 파우더",
+      "개·고양이·물고기 등 다른 동물에겐 맞지 않으니 사육장 별로 구분해 보관하세요."),
+    mk("ok","warn","ok","warn","ok","warn","ok","warn","no","warn","ok",
+      "익힌 완두콩 (껍질 제거)", "채소",
+      "금붕어·베타의 부레병(변비·가스) 예방 특효 간식으로 유명해요!",
+      "물고기엔 삶은 완두콩 겉껍질을 꼭 벗겨 작게 으깨어 소량, 게코(충식)는 먹지 않아요.",
+      "수질·소화: 스피룰리나 식물성 어류 사료",
+      "껍질째 주면 작은 물고기 목에 걸리거나 수질이 탁해질 수 있어요."),
+    mk("no","no","no","no","no","no","ok","no","no","no","ok",
+      "브라인쉬림프 · 냉동 장구벌레", "수생먹이",
+      "구피·베타·테트라·치어와 반수생 거북이의 발색·성장에 최고인 먹이예요.",
+      "1~2분 안에 다 먹을 만큼만 주어야 수질이 깨지지 않습니다.",
+      "열대어 추천: 탈각 알테미아 · 실지렁이",
+      "육지동물이나 육지거북에겐 주지 마세요."),
+
+    // 급여 가능 대표 음식
+    mk("ok","ok","ok","ok","ok","warn","ok","ok","no","ok","warn",
+      "상추 · 청경채 · 치커리 · 로메인", "잎채소",
+      "토끼·육지거북·비어디드래곤의 주식/필수 채소! 강아지·고양이도 좋아요.",
+      "양상추는 수분만 많고 설사 유발 가능해 로메인·청경채·치커리가 훨씬 좋아요. 게코(충식)는 제외.",
+      "초식·파충류 필수: 칼슘제 · 유기농 티모시",
+      ""),
+    mk("ok","ok","ok","ok","ok","ok","warn","warn","no","ok","no",
+      "사과 · 배", "과일",
+      "씨에 시안화물 독성이 있으니 씨·심지만 빼면 대부분 동물에게 좋은 간식이에요.",
+      "토끼·육지거북·비어디는 당분 때문에 손톱 크기 극소량만. 물고기·충식 게코는 제외.",
+      "자연 간식: 무첨가 건조 사과칩",
+      ""),
+    mk("ok","ok","ok","warn","ok","ok","ok","ok","no","ok","warn",
+      "당근 · 애호박 · 단호박", "채소",
+      "비타민과 식이섬유가 풍부해 초식·잡식 파충류와 개·고양이·토끼 모두 좋아요.",
+      "단호박·당근은 찌거나 데쳐서, 안시(물고기)에겐 데친 애호박 1조각(2시간 내 회수).",
+      "토핑 추천: 동결건조 단호박 파우더",
+      ""),
+    mk("ok","ok","ok","no","ok","ok","warn","no","no","warn","no",
+      "닭가슴살 · 소고기 (무염 삶은 것)", "육류",
+      "육식·잡식 동물(개·고양이·햄스터·고슴도치)에게 최고지만 초식(토끼·육지거북)은 금지!",
+      "기름·양념·소금 없이 삶아서 식힌 뒤 잘게 찢어 주세요.",
+      "간편 토핑: 동결건조 무염 닭가슴살 큐브",
+      "토끼·육지거북이 육류를 먹으면 심각한 장내 세균 불균형과 신장 손상이 올 수 있어요."),
+    mk("ok","ok","ok","ok","ok","ok","ok","no","no","warn","no",
+      "오이 · 브로콜리 (데친 것)", "채소",
+      "칼로리가 낮아 다이어트 간식과 수분 보충에 좋아요. 육지거북은 브로콜리 과다 금지.",
+      "브로콜리는 데쳐서 꽃봉오리 위주로 소량만 주세요(과다 시 갑상선 부담).",
+      "다이어트: 저칼로리 기능성 사료",
+      ""),
+    mk("ok","ok","ok","warn","ok","ok","warn","warn","no","warn","no",
+      "블루베리 · 딸기 · 바나나", "과일",
+      "항산화 성분이 풍부한 간식! 당분이 있어 소동물·파충류는 주 1~2회 극소량만.",
+      "포도와 달리 블루베리는 안전합니다. 물고기·충식 게코는 제외.",
+      "간식 추천: 동결건조 블루베리·딸기",
+      ""),
+    mk("ok","ok","ok","no","ok","ok","warn","no","no","warn","no",
+      "계란 (완전히 익힌 것)", "단백질",
+      "삶은 계란은 개·고양이·햄스터·고슴도치·앵무새에게 좋은 단백질이에요.",
+      "날계란 흰자는 비오틴 결핍 위험이 있어 꼭 완숙으로 익혀 주세요. 초식동물 금지.",
+      "피모 영양: 무첨가 난황 파우더",
+      ""),
+// === 100종+ 확장 생활 음식 ===
+    mk("ok","ok","ok","warn","ok","ok","warn","warn","no","warn","no",
+      "딸기 · 라즈베리", "과일",
+      "비타민C가 풍부한 안전한 간식! 당분 때문에 소동물·파충류는 극소량만.",
+      "꼭지를 떼고 깨끗이 씻어 주세요. 물고기·충식 게코는 제외.",
+      "동결건조 베리 트릿", ""),
+    mk("ok","ok","ok","warn","ok","ok","warn","no","no","warn","no",
+      "망고 · 파파야 · 키위", "과일",
+      "껍질과 씨를 빼면 소량 급여 가능해요. 육지거북·물고기는 당분 때문에 금지.",
+      "키위·망고 껍질은 소화가 안 되니 과육만 작게 잘라 주세요.",
+      "열대과일 펫 퓨레", ""),
+    mk("warn","warn","warn","no","ok","no","no","no","no","no","no",
+      "파인애플", "과일",
+      "브로멜라인 효소와 산성 때문에 개·고양이는 아주 소량만, 토끼·파충류·고슴도치는 금지.",
+      "통조림 파인애플은 설탕 시럽 때문에 절대 금지, 생과육만 손톱만큼.",
+      "무가당 건조 파파야", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "체리 · 자두 · 복숭아 (씨앗 주의)", "과일",
+      "씨앗에 시안화물 독성과 장폐색 위험이 커서 전 종 주의·금지로 분류해요.",
+      "특히 씨를 삼키면 응급 수술이 필요할 수 있어 아예 안 주는 게 안전해요.",
+      "안전한 과일: 씨 뺀 사과·배", "씨앗을 삼켰다면 구토·복통 여부를 보며 즉시 병원 X-ray 확인하세요."),
+    mk("warn","warn","warn","no","warn","no","no","no","no","no","no",
+      "곶감 · 홍시 · 단감", "과일",
+      "감 씨와 떫은 탄닌 성분은 장폐색·변비를 유발할 수 있어요.",
+      "강아지에게도 씨와 껍질을 완전히 제거한 단감 과육만 아주 가끔.",
+      "식이섬유 간식: 단호박 큐브", ""),
+    mk("ok","ok","ok","ok","ok","ok","ok","ok","no","ok","warn",
+      "양배추 · 배추", "채소",
+      "위장 보호에 좋은 비타민U가 풍부해요! 가스가 찰 수 있으니 과다 급여만 피하세요.",
+      "익히거나 데쳐 주면 소화가 더 쉽습니다. 토끼·육지거북은 생잎 소량 가능.",
+      "위장 영양제 · 펫 유산균", ""),
+    mk("ok","ok","ok","ok","ok","ok","ok","ok","no","ok","no",
+      "파프리카 · 피망 (빨강·노랑)", "채소",
+      "비타민A·C가 풍부한 저칼로리 간식이에요. 씨와 줄기는 빼고 주세요.",
+      "매운 고추(청양고추)는 전 종 절대 금지! 달콤한 파프리카만 가능.",
+      "천연 비타민 펫 파우더", ""),
+    mk("warn","warn","warn","no","warn","warn","warn","no","no","warn","no",
+      "토마토 · 방울토마토 (완숙 과육만)", "채소",
+      "초록색 덜 익은 토마토와 줄기·잎에는 솔라닌 독성이 있어 금지!",
+      "잘 익은 빨간 과육만 꼭지 떼고 소량. 산성이라 위 약한 아이는 피하세요.",
+      "항산화 간식: 블루베리 트릿", "초록 토마토나 줄기를 씹어 먹었다면 구토·무기력 여부를 보고 병원 문의하세요."),
+    mk("ok","ok","ok","ok","ok","ok","ok","ok","no","ok","no",
+      "무 · 순무 (삶은 것)", "채소",
+      "수분과 소화 효소가 풍부해 무염으로 삶아 주면 좋은 채소예요.",
+      "매운 알싸한 생무보다는 푹 삶아서 소량 급여가 안전합니다.",
+      "수분 보충 펫 수프", ""),
+    mk("ok","ok","ok","ok","ok","ok","ok","ok","no","ok","no",
+      "셀러리 · 아스파라거스", "채소",
+      "식이섬유가 많아 질긴 줄기 섬유질만 잘게 다져 주면 아삭한 간식이 돼요.",
+      "긴 줄기째 주면 목에 걸릴 수 있으니 1cm 이하로 썰어 주세요.",
+      "덴탈 관리 츄", ""),
+    mk("warn","warn","warn","no","ok","warn","warn","warn","no","warn","no",
+      "옥수수 (옥수수대 절대 금지)", "곡물",
+      "알맹이 소량은 먹어도 되지만 옥수수 속대(심)를 삼키면 장폐색 응급이에요!",
+      "반드시 알맹이만 발라서 소량 주세요. 햄스터·앵무새는 좋아해요.",
+      "소동물 전용 펠렛", "옥수수 속대를 삼켰다면 절대 토하게 하지 말고 바로 병원 내원하세요."),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "버섯 (야생·양념 버섯)", "채소",
+      "야생 버섯은 치명적 독성이 있고, 시중 버섯도 양념·식중독 위험이 있어 피해야 해요.",
+      "반려동물 전용 영지·상황버섯 영양제 외엔 생버섯 급여 비추천.",
+      "면역 보충: 전용 베타글루칸", "산책 중 야생 버섯을 먹었다면 남은 버섯 사진을 찍어 즉시 24시 병원으로 가세요!"),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "은행 · 아몬드 · 캐슈넛 (가공 견과)", "견과류",
+      "은행에는 중독 성분이 있고, 아몬드는 질식·소화불량·췌장염 위험이 있어요.",
+      "소동물에게도 짠 땅콩·아몬드는 주지 마세요.",
+      "무염 호박씨 · 해바라기씨", "은행을 여러 알 먹었다면 경련·구토 위험으로 즉시 병원 진료를 받으세요."),
+    mk("ok","warn","warn","no","ok","no","no","no","no","no","no",
+      "땅콩버터 (무설탕·무자일리톨 100%)", "견과류",
+      "강아지 노즈워크 장난감용으로 인기지만, 자일리톨 여부를 반드시 확인하세요!",
+      "100% 볶은 땅콩 외 아무것도 안 들어간 제품만 1티스푼 이내로.",
+      "자일리톨 프리 펫 피넛버터", "자일리톨 함유 제품이면 10분 내 저혈당 쇼크 위험! 즉시 응급 내원하세요."),
+    mk("ok","ok","ok","no","ok","ok","ok","no","no","warn","no",
+      "연어 · 명태 · 황태 (무염 익힌 것)", "어류",
+      "오메가3와 단백질이 풍부한 최고급 보양식! 날생선 기생충 주의로 꼭 익혀 주세요.",
+      "황태는 물에 푹 불려 염분을 완전히 뺀 뒤 가시를 제거하고 주세요.",
+      "무염 동결건조 북어·연어 큐브", ""),
+    mk("warn","ok","no","no","no","no","ok","no","no","no","ok",
+      "새우 · 게살 (무염 삶은 껍질 제거)", "해산물",
+      "껍질·꼬리를 완전히 제거하고 삶은 살만 개·고양이·반수생거북·육식어에 소량 가능.",
+      "생새우나 간장게장·양념새우는 절대 금지! 갑각류 알레르기 확인하세요.",
+      "크릴 오일 · 해산물 트릿", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "오징어 · 문어 · 낙지 · 쥐포", "해산물",
+      "소화가 전혀 안 돼 위에서 불어나 구토·장폐색을 일으켜 전 종 금지예요.",
+      "마른 오징어나 쥐포는 특히 염분과 질긴 식감 때문에 매우 위험합니다.",
+      "안전한 씹기: 무염 우유껌", "마른 오징어를 삼켰다면 물 먹이고 지켜보다 구토 시 바로 병원 가세요."),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "조개 · 홍합 · 굴 (생조개·껍데기)", "해산물",
+      "비브리오균·패류 독소 및 껍데기 날카로움 때문에 주지 마세요.",
+      "특히 조개 껍데기를 삼키면 위장 천공 위험이 큽니다.",
+      "관절 보충: 초록입홍합 전용 파우더", ""),
+    mk("ok","ok","warn","no","warn","ok","warn","no","no","no","no",
+      "오리고기 · 칠면조 (무염 삶은 살코기)", "육류",
+      "닭 알레르기가 있는 강아지·고양이에게 좋은 대체 단백질이에요.",
+      "오리 껍질은 기름이 많아 췌장염을 부를 수 있으니 살코기만 주세요.",
+      "오리안심 동결건조 트릿", ""),
+    mk("warn","warn","no","no","no","no","no","no","no","no","no",
+      "돼지고기 (기름기 뺀 살코기만)", "육류",
+      "지방이 많아 췌장염·설사를 유발하기 쉬워 안심 살코기만 완전히 익혀 극소량.",
+      "삼겹살·돈까스·족발·보쌈 양념 고기는 절대 금지입니다.",
+      "저지방 칠면조·닭가슴살 사료", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "햄 · 베이컨 · 스팸 · 어묵 · 게맛살", "가공육",
+      "나트륨·아질산나트륨·향신료 폭탄이라 모든 반려동물에게 절대 금지예요.",
+      "게맛살도 염분과 전분·첨가물이 많아 고양이에게 주면 신장에 무리가 갑니다.",
+      "무염 펫 소시지 · 츄르", "스팸·햄을 많이 먹었다면 다량의 물을 마시게 하고 신장·췌장 수치를 점검하세요."),
+    mk("ok","warn","ok","no","ok","warn","no","no","no","no","no",
+      "흰쌀밥 · 현미밥 · 오트밀 (무염)", "곡물",
+      "설사 후 죽이나 부드러운 식사 대용으로 개·햄스터·앵무새에게 소량 가능해요.",
+      "초식동물(토끼·육지거북)과 파충류·열대어는 먹지 마세요.",
+      "소화 케어: 펫 전용 죽·습식캔", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "국수 · 스파게티 · 우동 · 짜장면", "면류",
+      "양념·염분·양파 소스 때문에 절대 금지! 생면도 소화불량과 혈당 급등을 유발해요.",
+      "식탁 위 면 요리는 특히 양파·마늘 소스가 섞여 매우 위험합니다.",
+      "전용 간식: 무염 펫 누들 트릿", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "아이스크림 · 케이크 · 생크림 · 도넛", "디저트",
+      "설탕·지방·초콜릿·유당·자일리톨이 한꺼번에 들어 있어 전 종 절대 금지예요.",
+      "생일엔 강아지·고양이 전용 무설탕 펫 케이크를 준비해 주세요.",
+      "반려동물 전용 수제 케이크·펫아이스크림", ""),
+    mk("warn","warn","no","no","no","no","no","no","no","no","no",
+      "꿀 · 메이플시럽", "당류",
+      "보툴리누스균 위험 때문에 아기 동물·당뇨·비만견·고양이는 금지! 건강한 성견만 극소량.",
+      "거북이·도마뱀·토끼·고슴도치·어류는 절대 금지.",
+      "피모 관리: 마누카펫 보습밤", ""),
+    mk("ok","ok","warn","no","ok","warn","no","no","no","no","no",
+      "코코넛 오일 · 올리브 오일 (극소량)", "오일",
+      "개·고양이 피모 윤기와 변비 완화에 1/4 티스푼 정도 사료에 섞어 줄 수 있어요.",
+      "과다 급여 시 췌장염·설사를 유발하니 체중에 맞춰 소량만.",
+      "피모 전용 오메가3 연어오일", ""),
+    mk("ok","warn","ok","warn","ok","no","warn","ok","no","ok","no",
+      "민들레 잎 · 뽕잎 · 클로버", "야생풀",
+      "육지거북·토끼·비어디드래곤이 정말 좋아하는 천연 칼슘·섬유질 잎이에요!",
+      "단, 길가·공원 풀은 농약·제초제 위험이 있어 반드시 세척된 식용·재배용만 주세요.",
+      "유기농 건조 민들레·뽕잎", ""),
+    mk("ok","warn","ok","ok","ok","no","ok","ok","no","ok","no",
+      "케일 · 겨자잎 · 쑥갓", "잎채소",
+      "비어디드래곤·육지거북·토끼의 훌륭한 잎채소! 케일은 주 2~3회 순환 급여가 좋아요.",
+      "한 가지 채소만 주지 말고 청경채·치커리·로메인과 섞어 주세요.",
+      "파충류 종합 비타민 파우더", ""),
+    mk("warn","no","ok","no","ok","ok","warn","no","no","ok","no",
+      "귀리 · 보리 · 기장 · 조 (무첨가 알곡)", "곡물",
+      "앵무새·햄스터의 기본 곡물! 고양이·강아지는 캣그라스(새싹)로 먹어요.",
+      "육지거북·충식 게코·어류에게는 맞지 않습니다.",
+      "앵무새·햄스터 유기농 알곡 믹스", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "치킨너겟 · 돈까스 · 탕수육 · 튀김", "튀김류",
+      "기름·소금·밀가루·양파 시즈닝 때문에 급성 췌장염의 1위 원인이에요.",
+      "배달 음식 시킬 때 바닥에 떨어진 튀김 조각을 특히 조심하세요.",
+      "에어드라이 저지방 닭가슴살 칩", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "김치 · 깍두기 · 장아찌 · 젓갈", "발효식품",
+      "고춧가루(캡사이신)·마늘·파·고염분·젓갈까지 모두 들어가 전 종 금지!",
+      "한 입만 먹어도 위염과 구토·설사를 유발합니다.",
+      "장 건강: 반려동물 전용 프로바이오틱스", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "매운 떡볶이 · 마라탕 · 짬뽕 · 불닭", "매운음식",
+      "캡사이신과 향신료·기름이 위장 점막을 태우고 심하면 장 출혈을 일으켜요.",
+      "국물 방울도 핥지 못하게 치워 주세요.",
+      "위장 보호: 펫 유산균 스틱", "매운 음식을 먹어 침 흘림·구토·복통을 보이면 즉시 병원으로 가세요."),
+    mk("ok","ok","ok","ok","ok","ok","warn","no","no","warn","no",
+      "배추속 · 콜리플라워 (데친 것)", "채소",
+      "아삭하고 달큰해서 강아지·햄스터·토끼가 잘 먹어요.",
+      "데쳐서 소량씩 주면 가스 차는 걸 줄일 수 있습니다.",
+      "동결건조 야채 믹스 토핑", ""),
+    mk("ok","warn","ok","no","ok","ok","ok","no","no","ok","no",
+      "두부면 · 순두부 (양념 없는 것)", "콩류",
+      "개·햄스터·고슴도치·반수생거북에게 부드러운 단백질 간식. 육지거북·토끼 금지.",
+      "반드시 양념장 없이 맹물에 데쳐서 소량만 주세요.",
+      "동결건조 두부 큐브 트릿", ""),
+    mk("ok","ok","ok","no","ok","ok","warn","no","no","warn","no",
+      "코티지 치즈 · 리코타 치즈 (무염 홈메이드)", "유제품",
+      "유당이 적어 개·고양이·햄스터에게 아주 소량 급여할 수 있어요.",
+      "시판 제품은 염분·향료가 있으니 무염 펫 전용 치즈를 추천해요.",
+      "무염 펫 코티지 치즈 트릿", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "포도주 · 맥주 · 소주 · 막걸리", "주류",
+      "알코올은 체중이 작은 반려동물에게 단 몇 모금으로도 혼수·사망을 부릅니다.",
+      "바닥에 흘린 술을 핥지 않게 즉시 닦아 주세요.",
+      "펫 전용 논알코올 멍맥주(보리음료)", "알코올 섭취 시 저혈당·호흡 억제 위험이 높아 즉시 응급 내원하세요."),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "사람 감기약 · 진통제 (타이레놀·이부프로펜)", "의약품",
+      "아세트아미노펜(타이레놀)은 특히 고양이에게 단 반 알로도 치명적이에요!",
+      "바닥에 떨어진 알약 한 알이 가장 흔한 응급실 내원 원인입니다.",
+      "반려동물 전용 상비약 · 병원 처방약", "사람 약을 삼켰다면 약 이름/용량을 들고 1초라도 빨리 24시 병원으로 뛰세요!"),
+    mk("ok","ok","ok","no","ok","ok","ok","no","no","ok","no",
+      "동결건조 열빙어 · 빙어 (무염)", "어류",
+      "칼슘과 단백질이 풍부해 고양이·강아지·고슴도치·반수생거북이 좋아해요.",
+      "사람용 마른안주 빙어포는 짠맛이 있으니 반드시 반려동물용 무염 제품으로!",
+      "무염 동결건조 열빙어 트릿", ""),
+    mk("ok","ok","warn","no","ok","ok","ok","no","no","ok","warn",
+      "메추리알 (완숙으로 익힌 것)", "단백질",
+      "영양이 알차고 크기가 작아 소형견·고양이·고슴도치·반수생거북 특식으로 좋아요.",
+      "껍질은 빼고 흰자·노른자를 완전히 익혀 식힌 뒤 주세요.",
+      "동결건조 메추리알 노른자 트릿", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "건자두(푸룬) · 건포도 · 말린 무화과", "건과일",
+      "당분이 농축되어 있고 건포도는 신부전 독성이 있어 전 종 피해야 해요.",
+      "변비 해소용으로도 사람용 건과일 대신 단호박·유산균을 주세요.",
+      "장 건강: 단호박 파우더 · 식이섬유", ""),
+    mk("ok","warn","ok","warn","ok","ok","warn","warn","no","ok","no",
+      "호박 · 주키니 (익힌 것)", "채소",
+      "소화가 잘되고 칼로리가 낮아 거의 모든 반려동물에게 안전해요.",
+      "씨와 단단한 껍질은 빼고 쪄서 부드럽게 주세요.",
+      "100% 호박 펫 퓨레", ""),
+    mk("warn","no","ok","no","ok","ok","ok","no","no","ok","no",
+      "누에 · 번데기 (사육용 무염)", "곤충",
+      "실크웜은 지방이 적고 칼슘 비율이 좋아 파충류·고슴도치·햄스터에게 최고예요!",
+      "사람용 짭짤한 번데기 통조림은 염분 때문에 절대 금지입니다.",
+      "파충류 전용 동결건조 누에·귀뚜라미", ""),
+    mk("no","no","no","no","no","no","ok","no","no","no","ok",
+      "실지렁이 · 미꾸라지 (살균 사육용)", "수생먹이",
+      "대형 육식 열대어와 반수생 거북이의 자연식! 야생 채집은 기생충 위험으로 피하세요.",
+      "수족관 전용 검역된 생먹이나 동결건조·냉동 제품을 쓰세요.",
+      "열대어 전용 냉동 장구벌레·실지렁이", ""),
+    mk("ok","ok","warn","ok","ok","warn","ok","ok","no","ok","warn",
+      "보리새싹 · 귀리새싹 (캣그라스)", "잎채소",
+      "캣그라스(보리·귀리 새싹)는 고양이 헤어볼 배출과 토끼·파충류 수분 보충에 좋아요.",
+      "향이 너무 강한 깻잎·고수·미나리는 피하고 순한 잎채소 위주로 주세요.",
+      "집에서 키우는 캣그라스 재배 키트", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "고수 · 깻잎 · 바질 외 강한 허브 · 향신료", "허브/향신료",
+      "일부 정유(에센셜 오일) 성분은 고양이·새·파충류 간에 독성을 남길 수 있어요.",
+      "후추·카레가루·계피가루·육두구(너트메그)는 절대 금지!",
+      "안전한 허브: 캣닙(개박하) · 마타타비", ""),
+    mk("ok","ok","ok","no","ok","ok","warn","no","no","warn","no",
+      "소간 · 닭간 (무염 익힌 극소량)", "내장육",
+      "비타민A와 철분이 풍부하지만 너무 많이 먹으면 비타민A 과다증이 와요.",
+      "주 1~2회 아주 작은 큐브 1~2조각만 토핑으로 주세요.",
+      "동결건조 소간·닭간 파우더", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "소금 · 간장 · 된장 · 고추장 · 마요네즈", "양념류",
+      "사람 양념류는 나트륨·마늘·양파·지방이 뭉쳐 있어 전 종 절대 금지예요.",
+      "사람 밥상을 핥지 않도록 식사 후엔 바로 치워 주세요.",
+      "무염 펫 전용 육수 · 츄르", "간장·소금을 많이 먹었다면 고나트륨혈증 위험으로 즉시 수액 처치가 필요해요."),
+    mk("ok","ok","warn","no","ok","ok","ok","no","no","ok","no",
+      "스피룰리나 · 클로렐라 (전용 소량)", "슈퍼푸드",
+      "면역력과 발색에 좋아 열대어 사료·파충류·강아지 영양제에 많이 쓰여요.",
+      "사람용 알약은 첨가물이 있을 수 있으니 반려동물 전용 파우더를 쓰세요.",
+      "어류·반려동물 전용 스피룰리나", ""),
+    mk("ok","warn","ok","warn","ok","warn","warn","no","no","warn","no",
+      "치아씨드 · 아마씨 (불린 것 극소량)", "씨앗",
+      "물에 충분히 불려 개·햄스터·앵무새에게 오메가3 보충으로 극소량 가능해요.",
+      "마른 채로 주면 목이나 위에서 불어나 위험하니 꼭 물에 불려서!",
+      "오메가3 펫 전용 오일", ""),
+    mk("warn","no","ok","ok","ok","no","ok","ok","no","ok","no",
+      "연근 · 우엉 (데친 것 소량)", "뿌리채소",
+      "식이섬유가 많아 초식동물·개에게 데쳐서 극소량 가능. 고양이엔 불필요.",
+      "우엉·연근 조림(간장·설탕)은 절대 금지, 맹물에 삶은 것만!",
+      "식이섬유 보충: 티모시·단호박", ""),
+    mk("ok","ok","ok","warn","ok","ok","warn","no","no","warn","no",
+      "멜론 · 칸탈로프 (씨·껍질 제거)", "과일",
+      "수분이 많고 달콤해 개·고양이·햄스터·앵무새가 잘 먹어요.",
+      "육지거북·물고기·게코는 금지! 당뇨가 있는 아이도 피하세요.",
+      "동결건조 과일 간식", ""),
+    mk("ok","warn","ok","no","ok","warn","ok","no","no","ok","no",
+      "귀뚜라미 가루 · 곤충 단백질 사료", "곤충",
+      "육류 알레르기가 있는 강아지·고양이와 잡식 소동물·파충류에게 훌륭한 저알레르기 단백질이에요.",
+      "친환경 저알레르기 펫 사료로도 널리 쓰입니다.",
+      "곤충 단백질 하이포알러제닉 사료", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "건전지 · 실리카겔(방부제) · 핫팩", "위험물",
+      "음식은 아니지만 간식 봉지 속 방부제(실리카겔)·탈산소제·핫팩을 간식으로 착각해 삼키는 사고가 잦아요.",
+      "간식 개봉 즉시 방부제·탈산소제는 바로 버리세요!",
+      "밀폐 사료 보관통", "실리카겔은 소량은 괜찮지만 탈산소제(철분)·건전지는 위 천공·중독 응급! 즉시 병원 가세요."),
+    mk("ok","ok","warn","no","ok","ok","ok","no","no","ok","no",
+      "락토프리 산양유 · 펫밀크", "음료",
+      "일반 우유와 달리 유당을 제거해 개·고양이·고슴도치·소동물이 편하게 마셔요.",
+      "파충류·물고기에겐 주지 마세요. 개봉 후엔 냉장 보관 3일 내 급여.",
+      "100% 락토프리 산양유 펫밀크", ""),
+mk("ok","warn","ok","warn","ok","ok","warn","warn","no","ok","no",
+      "무청 · 시래기 (무염 삶은 것)", "채소",
+      "식이섬유와 칼슘이 풍부해 개·햄스터·비어디·거북이에게 데쳐서 소량 좋아요.",
+      "말린 시래기는 물에 불려 염분·질긴 줄기 없이 부드럽게 삶아 주세요.",
+      "식이섬유 토핑: 건조 야채 믹스", ""),
+    mk("ok","ok","warn","no","ok","ok","warn","no","no","warn","no",
+      "닭가슴살 육수 · 황태국 (무염)", "음료",
+      "물 안 먹는 강아지·고양이 수분 보충에 최고예요! 양파·파·소금 없이 맹물에 끓여 식혀 주세요.",
+      "기름기는 식힌 뒤 위에서 걷어내고 급여하세요.",
+      "펫 전용 보양 육수 팩", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "생선회 · 날생선 · 육회", "생식",
+      "아니사키스 기생충과 비브리오·살모넬라균, 티아미나아제(비타민B1 파괴) 위험이 있어요.",
+      "반드시 익혀서 급여하거나 검증된 동결건조 제품을 이용하세요.",
+      "안전한 급여: 동결건조 연어·소고기", "날것을 먹고 구토·설사를 하면 기생충·세균 감염 검사를 받아 보세요."),
+    mk("ok","warn","ok","warn","ok","ok","ok","ok","no","ok","no",
+      "로즈마리 · 카모마일 · 타임 (무해 허브)", "허브",
+      "로즈마리는 소량 항산화제로 사료에도 쓰이지만, 정유·에센셜 오일 원액은 전 종 금지예요.",
+      "생허브보다는 반려동물 전용 사료·간식에 소량 배합된 형태로 급여하는 게 안전합니다.",
+      "안정 케어: 펫 카밍 트릿", ""),
+    mk("ok","warn","ok","no","ok","ok","warn","no","no","warn","no",
+      "병아리콩 · 렌틸콩 (완전히 삶은 것)", "콩류",
+      "식물성 단백질과 식이섬유가 풍부해 개·햄스터·고슴도치에게 푹 삶아 소량 가능해요.",
+      "생콩은 독성(렉틴)이 있으니 반드시 푹 익혀 소량만 주세요. 초식동물 금지.",
+      "저알러지 펫 사료", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "설탕 · 사탕 · 젤리 · 초코파이", "과자",
+      "당뇨·비만·치아 부식·자일리톨 위험까지 겹쳐 전 종 절대 금지예요.",
+      "특히 젤리·사탕은 목에 걸려 질식할 수 있어요.",
+      "전용 덴탈 껌 · 트릿", ""),
+    mk("ok","ok","ok","no","ok","ok","ok","no","no","ok","no",
+      "동결건조 닭안심 · 오리목뼈(생/동결)", "육류",
+      "익힌 뼈와 달리 동결건조·생 오리목뼈는 부서지지만, 급히 삼키는 아이는 꼭 지켜보며 주세요.",
+      "작게 씹어 먹지 않고 통째로 삼키는 아이에겐 위험하니 가급적 살코기 트릿을 추천해요.",
+      "동결건조 순살 닭안심 큐브", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "생밀가루 반죽 (이스트 발효)", "곡물",
+      "이스트 반죽이 따뜻한 뱃속에서 부풀어 오르며 알코올을 만들어 위 확장·중독을 일으켜요!",
+      "빵 만들 때 반죽을 반려동물 손 닿는 곳에 두지 마세요.",
+      "전용 펫 베이커리 쿠키", "생이스트 반죽을 먹었다면 뱃속에서 계속 부풀기 때문에 즉시 병원 응급 처치가 필요합니다!"),
+    mk("ok","warn","ok","warn","ok","ok","warn","no","no","warn","no",
+      "무화과 (생과육 극소량)", "과일",
+      "식이섬유가 있지만 껍질·줄기의 피신 성분이 입안 자극을 줄 수 있어 껍질 빼고 극소량만.",
+      "알레르기(침 흘림·긁음)가 보이면 즉시 중단하세요.",
+      "부드러운 펫 과일 퓨레", ""),
+    mk("ok","ok","ok","no","ok","ok","warn","no","no","warn","no",
+      "멸균 무가당 두유 (소량)", "음료",
+      "개·고양이·고슴도치가 아주 가끔 소량 마실 수 있지만, 일반 두유는 설탕·소금이 많아 금지!",
+      "가능하면 유당 없는 반려동물 전용 펫밀크를 추천해요.",
+      "전용 락토프리 펫밀크", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "고사리 · 고구마 줄기 · 토란", "채소",
+      "생고사리·토란 줄기에는 독성과 아린 성분이 있어 반려동물에게 주지 마세요.",
+      "특히 토란의 옥살산칼슘 결정은 입안과 목을 심하게 붓게 합니다.",
+      "안전 채소: 단호박·청경채", "토란 등을 씹고 심하게 침을 흘리면 입을 물로 헹구고 병원으로 가세요."),
+    mk("ok","warn","ok","ok","ok","no","ok","ok","no","ok","no",
+      "비타민 채소 · 다채 · 적근대", "잎채소",
+      "비어디드래곤·육지거북·토끼가 좋아하는 쌈채소! 칼슘과 비타민이 균형 잡혀 있어요.",
+      "적근대는 옥살산이 약간 있으니 주 1~2회만 섞어 주세요.",
+      "파충류 칼슘+D3 파우더", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "아스피린 · 반려견 약을 고양이에게", "의약품",
+      "강아지용 진통제·외용 구충제(퍼메트린)를 고양이에게 쓰면 급성 중독으로 사망할 수 있어요!",
+      "종이 다르면 약도 절대 공유하지 마세요.",
+      "종별 전용 구충제·상비약", "고양이에게 강아지용 스팟온 구충제를 발랐다면 즉시 미지근한 물·주방세제로 씻어내고 24시 병원으로 가세요!"),
+    mk("ok","ok","ok","warn","ok","ok","warn","no","no","warn","no",
+      "코코넛 과육 (무가당)", "과일",
+      "중쇄지방산(MCT)이 있어 개·고양이·햄스터·앵무새에 아주 소량 간식으로 괜찮아요.",
+      "코코넛 워터·시판 코코넛 밀크는 당분·칼륨이 높아 피하세요.",
+      "코코넛 오일 · 피모 영양제", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "플라스틱 조각 · 고무줄 · 머리끈", "이물",
+      "고양이가 머리끈·실, 강아지가 양말·장난감 솜을 삼켜 장폐색 수술을 하는 경우가 가장 많아요.",
+      "놀이 후 실·고무줄·작은 장난감은 즉시 치워 주세요.",
+      "삼킴 방지 대형 노즈워크 토이", "실·끈이 항문으로 삐져나왔을 때 절대 손으로 잡아당기지 마세요(장이 잘립니다)! 바로 병원 가세요."),
+    mk("ok","warn","ok","no","ok","ok","ok","no","no","ok","no",
+      "슈퍼푸드 햄프씨드 (껍질 깐 것)", "씨앗",
+      "필수아미노산과 오메가 균형이 좋아 개·햄스터·앵무새·고슴도치 사료 토핑으로 소량 좋아요.",
+      "하루 1/4 티스푼 이하로 가볍게 뿌려 주세요.",
+      "피모·면역 펫 토핑 파우더", ""),
+    mk("warn","warn","ok","no","ok","no","no","no","no","no","no",
+      "해바라기씨 · 호박씨 (무염)", "씨앗",
+      "햄스터·앵무새 전용 간식! 지방이 높아 하루 1~3알만 넘기지 않게 주세요.",
+      "파충류·어류·토끼·고슴도치는 질식·지방간 위험으로 주지 마세요.",
+      "소동물 균형식: 무염 익스트루전 펠렛",
+      ""),
+    mk("ok","ok","no","no","ok","warn","no","no","no","no","no",
+      "양고기 · 램 (무염 익힌 살코기)", "육류",
+      "닭·소 알레르기가 있는 강아지·고양이에게 좋은 저알레르기 단백질이에요.",
+      "기름기가 많은 부위는 떼어내고 완전히 익혀 살코기만 주세요.",
+      "알레르기 케어: 램 & 라이스 사료", ""),
+    mk("warn","warn","no","no","no","no","warn","no","no","no","no",
+      "참치캔 · 연어캔 (물·기름 뺀 무염만)", "어류",
+      "사람용 캔은 나트륨과 기름이 많아 물을 여러 번 헹궈 짠맛을 뺀 뒤 극소량만!",
+      "고양이는 참치캔만 계속 먹으면 황색지방증·수은 축적 위험이 있어요.",
+      "고양이 전용 무염 참치 캔", ""),
+    mk("warn","warn","no","no","no","no","no","no","no","no","no",
+      "전복 · 관자 · 소라 (익힌 살만)", "해산물",
+      "내장(게우)에는 광과민성 독소가 있을 수 있어 내장을 완전히 떼고 익힌 살만 극소량.",
+      "생전복이나 양념 구이, 질긴 껍질은 절대 주지 마세요.",
+      "해산물 트릿: 동결건조 연어", ""),
+    mk("ok","warn","warn","no","ok","warn","no","no","no","no","no",
+      "밤 · 군밤 (껍질 깐 삶은 것)", "견과류",
+      "속껍질까지 완전히 까서 찐 밤은 개·햄스터에게 좋은 겨울 간식이에요.",
+      "생밤이나 겉껍질, 군밤 껍질은 질식·장폐색 위험! 당뇨·비만 동물은 소량만.",
+      "겨울 간식: 무염 군고구마 말랭이", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "붕어빵 · 호떡 · 팥앙금 · 슈크림", "간식",
+      "설탕·버터·밀가루·기름 범벅이라 비만·설사·췌장염을 유발해요.",
+      "겨울 길거리 간식 냄새에 따라와도 사람용은 주지 마세요.",
+      "펫 전용 붕어빵 모양 동결건조 간식", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "카레 · 짜장 · 하이라이스 소스", "양념/소스",
+      "양파·마늘·향신료·고염분이 농축돼 있어 핥기만 해도 위험해요!",
+      "바닥에 흘린 카레를 핥았다면 먹은 양을 확인하고 빈혈·구토를 관찰하세요.",
+      "펫 전용 무염 단호박 퓨레", "양파 농축 소스를 많이 먹었다면 즉시 병원 상담을 받으세요."),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "팝콘 · 감자칩 · 치즈볼 (짠 스낵)", "스낵류",
+      "과도한 소금·버터·양념 시즈닝·옥수수 껍질이 위장과 신장에 큰 무리를 줘요.",
+      "무염 에어팝 팝콘 알맹이 1~2개 외 시판 과자는 모두 금지입니다.",
+      "바삭한 펫 전용 퍼프 간식", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "버터 · 마가린 · 휘핑크림", "유제품",
+      "포화지방과 유당이 너무 높아 췌장염·심한 구토·설사를 유발해요.",
+      "식탁 위 버터 조각을 통째로 삼켰다면 췌장염 위험이 큽니다.",
+      "관절·피모 건강: 펫 전용 연어오일", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "올리브 · 피클 · 할라피뇨 (절임류)", "절임류",
+      "식초·소금·마늘·향신료 절임이라 위장 자극과 나트륨 중독 위험이 있어요.",
+      "피자·버거에서 떨어진 피클이나 올리브는 바로 치워 주세요.",
+      "신선한 생오이 얇은 조각", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "사람 영양제 (비타민D · 철분 · 오메가3)", "의약품",
+      "사람 용량은 반려동물에게 치사량 수준인 경우가 많아요. 특히 비타민D·철분 위험!",
+      "자일리톨이 든 구미·츄어블 영양제는 더욱 치명적입니다.",
+      "반려동물 전용 종합비타민", "사람용 비타민D·철분제를 삼켰다면 약통을 들고 즉시 24시 병원으로 가세요!"),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "부동액 · 락스 · 세제 · 손소독제", "독극물",
+      "달콤한 맛이 나는 부동액은 한 모금만으로도 치명적 급성 신부전을 일으켜요!",
+      "에탄올·락스·세제 역시 점막 화상과 중독을 유발합니다.",
+      "반려동물 안전 무향 탈취·세정제", "화학물질을 핥거나 마셨다면 억지로 토하게 하지 말고 제품 사진과 함께 즉시 응급 내원하세요!"),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "디퓨저 · 에센셜 오일 · 모기향", "생활용품",
+      "특히 고양이는 간 해독 효소가 없어 티트리·유칼립투스·라벤더 오일이 치명적이에요.",
+      "파충류·앵무새·소동물도 호흡기가 매우 약해 향초·모기향에 질식·중독될 수 있어요.",
+      "무향 펫 전용 탈취제", "오일을 핥았거나 호흡곤란·침흘림이 보이면 즉시 환기 후 병원으로 가세요!"),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "몬스테라 · 스투키 · 개운죽 (관엽식물)", "식물",
+      "옥살산칼슘 결정이 입·목 점막을 찔러 심한 침흘림·구토·부종을 일으켜요.",
+      "반려동물 가정은 화분 펜스를 두거나 캣그라스만 키우는 게 안전합니다.",
+      "고양이 안전: 캣그라스(보리새싹)", "입 주변이 붓거나 계속 침을 흘리면 입안을 닦아주고 바로 병원으로 가세요!"),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "알로에 생잎 · 선인장", "식물",
+      "알로에 껍질과 노란 수액의 사포닌·안트라퀴논 성분이 심한 설사·구토를 유발해요.",
+      "식용 겔과 달리 화분 알로에를 뜯어 먹으면 위험합니다.",
+      "피부 진정: 펫 전용 알로에 수딩젤", ""),
+    mk("no","no","no","no","no","no","no","no","no","no","no",
+      "사과씨 · 복숭아씨 · 살구씨", "씨앗/독성",
+      "씨앗 속에 시안화물(청산배당체) 성분이 있고, 큰 씨앗은 장폐색을 일으켜요.",
+      "과일을 줄 땐 반드시 심지와 씨앗을 완전히 도려내세요.",
+      "씨 없는 안전 과일: 블루베리", "복숭아씨를 통째로 삼켰다면 장폐색 위험으로 즉시 병원 X-ray를 찍으세요!"),
+    mk("warn","no","warn","ok","ok","no","no","ok","no","ok","no",
+      "티모시 건초 · 알팔파 건초", "전용식",
+      "토끼와 육지거북의 평생 주식(80% 이상)! 알팔파는 성장기·수유기 외엔 결석 주의.",
+      "강아지·고양이·도마뱀은 소화하지 못하므로 먹지 않게 해 주세요.",
+      "1번컷 유기농 티모시 건초", ""),
+    mk("no","no","no","no","ok","ok","ok","no","ok","ok","ok",
+      "두비아로치 · 슈퍼웜 (사육용 생먹이)", "곤충",
+      "게코·비어디드래곤·고슴도치·햄스터·반수생거북이 환장하는 고단백 생먹이!",
+      "슈퍼웜은 턱이 강해 머리 부분을 살짝 눌러 주거나 칼슘 파우더를 묻혀 주세요.",
+      "곤충 전용 칼슘 + D3 파우더", ""),
+    mk("ok","warn","warn","no","warn","no","no","no","no","no","no",
+      "아로니아 · 크랜베리 (생과육 소량)", "과일",
+      "항산화와 요로 건강에 좋지만 떫고 산도가 높아 소량만, 가당 건크랜베리는 금지!",
+      "포도와 헷갈리기 쉬우니 반드시 라벨과 과육을 확인하세요.",
+      "요로 건강: 펫 전용 크랜베리 파우더", ""),
+    mk("ok","ok","ok","no","ok","ok","warn","no","no","warn","no",
+      "펫 유산균 · 프로바이오틱스", "영양제",
+      "장 건강과 변 상태 개선에 큰 도움이 되는 대표 반려동물 영양제예요.",
+      "사람용 유산균엔 자일리톨·올리고당·유당이 들어있을 수 있어 꼭 반려동물 전용으로!",
+      "반려동물 전용 유산균 파우더", ""),
+    mk("warn","warn","no","no","warn","no","no","no","no","no","no",
+      "자몽 · 유자 · 한라봉 (감귤 껍질 금지)", "과일",
+      "껍질·씨앗의 정유 성분(소랄렌)과 구연산이 구토·광과민증을 유발해 과육만 극소량.",
+      "고양이·파충류·소동물에게는 감귤류 자체를 주지 않는 편이 안전합니다.",
+      "안전한 비타민: 파프리카·블루베리", "")
+  ];
+
+  const LABELS = { ok: "급여 가능", warn: "소량·주의", no: "절대 금지" };
+  const SP_NAME = {
+    dog: "강아지", cat: "고양이", hamster: "햄스터", rabbit: "토끼",
+    parrot: "앵무새", hedgehog: "고슴도치",
+    turtle_water: "반수생 거북", turtle_land: "육지거북(초식)",
+    gecko: "게코(충식)", bearded: "비어디(잡식)", fish: "열대어·물고기"
+  };
+
+  function getSaved(k, f) {
+    try { const v = localStorage.getItem(k); return v === null ? f : v; } catch (_) { return f; }
+  }
+  function save(k, v) {
+    try { localStorage.setItem(k, String(v)); } catch (_) {}
+  }
+
+  const tabFoodBtn = document.getElementById("tab-food");
+  const tabCalcBtn = document.getElementById("tab-calc");
+  const tabCareBtn = document.getElementById("tab-care");
+  const panelFood = document.getElementById("panel-food");
+  const panelCalc = document.getElementById("panel-calc");
+  const panelCare = document.getElementById("panel-care");
+
+  function setTab(tab, persist) {
+    tabFoodBtn.classList.toggle("active", tab === "food");
+    tabCalcBtn.classList.toggle("active", tab === "calc");
+    tabCareBtn.classList.toggle("active", tab === "care");
+    panelFood.classList.toggle("hidden", tab !== "food");
+    panelCalc.classList.toggle("hidden", tab !== "calc");
+    panelCare.classList.toggle("hidden", tab !== "care");
+    if (persist) save("petguide_tab", tab);
+  }
+  tabFoodBtn.addEventListener("click", () => setTab("food", true));
+  tabCalcBtn.addEventListener("click", () => setTab("calc", true));
+  tabCareBtn.addEventListener("click", () => setTab("care", true));
+
+
+  const SUBTYPES = {
+    dog: [
+      { id: "all", label: "전체 공통" },
+      { id: "small", label: "소형견 (말티즈·포메·치와와)",
+        foodNote: "체중이 2~5kg대로 작아 독성·고염·고지방 음식은 사람 한 입만 먹어도 치명적일 수 있어요. 간식은 새끼손톱 크기로 잘라 주세요.",
+        care: [
+          "슬개골 탈구 예방을 위해 미끄럼 방지 매트와 침대·소파 계단을 꼭 설치해 주세요.",
+          "초소형견(치와와·포메 등)은 공복 시간이 길어지면 저혈당 쇼크가 올 수 있어 하루 2~3회 규칙적 급여가 좋아요.",
+          "치석이 빨리 쌓이는 편이라 어릴 때부터 매일 칫솔질 연습이 필수입니다."
+        ]
+      },
+      { id: "large", label: "중·대형견 (리트리버·진도·허스키)",
+        foodNote: "한 번에 많이 먹거나 급하게 삼킨 뒤 바로 뛰면 위염전(위 꼬임) 위험이 커져요. 식후 최소 1시간은 쉬게 해 주세요.",
+        care: [
+          "하루 1~2시간 충분한 산책과 노즈워크로 에너지를 풀어 주지 않으면 가구 파손·분리불안이 생기기 쉬워요.",
+          "고관절 이형성증 예방을 위해 성장기 과체중을 막고, 급격한 점프·딱딱한 아스팔트 전력 질주는 줄여 주세요.",
+          "밥그릇 높이를 가슴 높이에 맞춰 주면 목과 위장 부담이 줄어듭니다."
+        ]
+      },
+      { id: "brachy", label: "단두종 (퍼그·불독·시츄)",
+        foodNote: "기도와 연구개가 좁아 덩어리진 간식이나 끈적한 음식(떡·큰 고기)은 질식 위험이 높아요. 작고 납작하게 잘라 주세요.",
+        care: [
+          "체온 조절이 매우 약해 여름철 낮 산책은 열사병 치명타! 새벽·밤 산책과 쿨매트가 필수입니다.",
+          "코와 얼굴 주름 사이에 눈물·침이 고여 피부염이 잘 생기니 하루 한 번 부드럽게 닦아 말려 주세요.",
+          "목줄이 기도를 누를 수 있으므로 반드시 가슴을 감싸는 Y자형 하네스를 사용하세요."
+        ]
+      },
+      { id: "back", label: "허리·관절 유의 (닥스훈트·코기)",
+        foodNote: "체중이 500g만 불어도 허리 디스크(추간판탈출증) 압력이 크게 늘어요. 간식은 하루 칼로리의 5% 이내로 엄격히 제한하세요.",
+        care: [
+          "두 발로 서서 반기는 행동, 계단 오르내리기, 소파 점프는 허리에 치명적이니 펜스·슬로프로 막아 주세요.",
+          "안아 올릴 때는 한 손으로 가슴을, 다른 손으로 엉덩이·뒷다리를 동시에 받쳐 척추가 수평이 되게 들어야 해요."
+        ]
+      },
+      { id: "dalmatian", label: "특이체질 (달마시안·베들링턴)",
+        foodNote: "달마시안은 퓨린 대사 이상으로 소간·닭간 등 내장육·고퓨린 식단 시 요산 결석이 잘 생겨요. 베들링턴은 구리 축적 간질환(조개·간 주의)에 유의하세요.",
+        care: [
+          "달마시안은 소변을 자주 보게 하고 충분한 음수량을 유지해 요로 결석을 예방해야 합니다.",
+          "베들링턴 테리어 등 유전성 구리 중독 소인이 있는 견종은 정기 간 수치 혈액검사와 저구리 처방식 상담이 좋아요."
+        ]
+      }
+    ],
+    cat: [
+      { id: "all", label: "전체 공통" },
+      { id: "short", label: "단모종 (코숏·러블·아비시니안)",
+        foodNote: "물 섭취가 적으면 특발성 방광염과 요로 결석이 잘 생겨요. 습식캔·육수 등으로 수분을 보충해 주면 좋아요.",
+        care: [
+          "주 1~2회 실리콘 브러시로 빗질해 죽은 털과 피부 각질을 제거해 주세요.",
+          "사료 그릇과 물그릇, 화장실은 최소 1~2m 이상 떨어뜨려 두어야 음수량과 배변 만족도가 올라갑니다."
+        ]
+      },
+      { id: "long", label: "장모종 (페르시안·랙돌·노르웨이숲)",
+        foodNote: "그루밍하며 삼킨 털이 장을 막는 헤어볼(모구증) 위험이 높아요. 캣그라스·소량 식이섬유·헤어볼 케어 사료가 큰 도움이 됩니다.",
+        care: [
+          "매일 1회 이상 슬리커·콤 브러시로 빗질하지 않으면 겨드랑이·사타구니 털이 뭉쳐 피부병이 생겨요.",
+          "페르시안·엑조틱처럼 코가 납작한 단두묘는 깊고 좁은 밥그릇 대신 넓고 얕은 접시(수염 피로 방지)를 써 주세요.",
+          "랙돌·메인쿤 등 대형 장모묘는 비대성 심근증(HCM) 정기 초음파 검진을 권장합니다."
+        ]
+      },
+      { id: "active", label: "고활동묘 (벵갈·스핑크스)",
+        foodNote: "활동량이 많아 에너지 소모가 크고, 특히 털 없는 스핑크스는 체온 유지를 위해 일반 고양이보다 칼로리가 15~20% 더 필요해요.",
+        care: [
+          "벵갈·아비시니안은 하루 30분 이상 강도 높은 낚싯대 사냥 놀이와 천장까지 닿는 높은 캣타워·캣휠이 필수예요.",
+          "스핑크스는 털 대신 피부에 피지·기름이 쌓여 1~2주마다 따뜻한 물수건이나 저자극 목욕으로 닦아 주고 보온 옷·난방에 신경 써 주세요."
+        ]
+      },
+      { id: "joint", label: "관절 유의종 (폴드·브숏·먼치킨)",
+        foodNote: "유전적으로 연골과 관절이 약하거나 비만해지기 쉬워요. 고칼로리 간식을 줄이고 관절 영양제(오메가3·글루코사민)를 챙겨 주세요.",
+        care: [
+          "스코티시폴드는 귀가 접힌 유전자 특성상 골연골이형성증(관절 통증) 위험이 있어 딱딱한 바닥 대신 매트를 깔고 높은 점프대는 낮춰 주세요.",
+          "다리를 절뚝거리거나 점프를 주저하면 꾀병이 아니라 통증 신호이므로 바로 X-ray 진료를 받으세요."
+        ]
+      }
+    ],
+    hamster: [
+      { id: "all", label: "전체 공통" },
+      { id: "golden", label: "골든 (시리안)",
+        foodNote: "덩치가 커서 채소·과일·삶은 계란 소량을 잘 먹지만, 볼주머니에 끈적한 음식(바나나·호박 퓨레 등)을 넣다 부패·염증이 날 수 있으니 아주 조금만!",
+        care: [
+          "영역 본능이 매우 강해 생후 4주 이후엔 무조건 1케이지 1마리 단독 사육해야 합니다.",
+          "척추 휘어짐을 막으려면 최소 지름 25~30cm 이상의 대형 쳇바퀴와 넓은 리빙박스가 필수예요."
+        ]
+      },
+      { id: "dwarf", label: "드워프 (정글리안·로보로브스키·캠벨)",
+        foodNote: "⚠️ 드워프·캠벨 햄스터는 당뇨병에 극도로 취약해요! 사과·바나나·꿀·당분 많은 간식은 피하고, 잎채소·무염 알곡 위주로 주세요.",
+        care: [
+          "물을 갑자기 많이 마시고 소변량이 급증하면 당뇨 신호일 수 있어요.",
+          "로보로브스키는 매우 빠르고 예민해 손으로 억지로 잡지 말고 손바닥 위에 간식을 올려 서서히 친해지세요."
+        ]
+      }
+    ],
+    rabbit: [
+      { id: "all", label: "전체 공통" },
+      { id: "lop", label: "롭이어 (귀 처진 종)",
+        foodNote: "식단은 일반 토끼와 동일하게 티모시 80% 이상이 기본이에요. 간식 과다 시 맹장변이 엉덩이·귀 주변에 묻기 쉬우니 주의하세요.",
+        care: [
+          "귀가 덮여 통풍이 잘 안 되므로 주 1회 귀 안쪽 냄새와 귀지·염증을 살피고, 물이 들어가지 않게 조심하세요.",
+          "머리를 자주 흔들거나 귀를 긁으면 외이염·귀진드기 가능성이 높습니다."
+        ]
+      },
+      { id: "long_fur", label: "장모종 (앙고라·라이언헤드)",
+        foodNote: "그루밍 시 삼킨 털이 위장을 막는 모구증(GI Stasis) 위험이 일반 토끼보다 높아요! 신선한 건초 섬유질과 수분 공급이 핵심입니다.",
+        care: [
+          "털갈이 시기엔 하루 1~2회 부드러운 빗질로 죽은 털을 제거해 주어야 장폐색을 막을 수 있어요.",
+          "엉덩이 주변 털이 길면 대소변이 뭉쳐 피부염이 생기니 위생 미용으로 짧게 다듬어 주세요."
+        ]
+      }
+    ],
+    parrot: [
+      { id: "all", label: "전체 공통" },
+      { id: "small_bird", label: "소형조 (사랑앵무·모란·왕관)",
+        foodNote: "해바라기씨·알곡만 골라 먹으면 지방간으로 수명이 크게 줄어요. 펠렛 사료 비중을 60% 이상으로 높이고 채소를 자주 주세요.",
+        care: [
+          "왕관앵무는 몸에서 하얀 비듬 가루(파우더)가 많이 나오므로 잦은 분무 목욕과 환기가 좋아요.",
+          "모란·사랑앵무는 호기심이 많아 전선·인테리어 틈새를 갉지 않도록 방조 시 시야에서 놓치지 마세요."
+        ]
+      },
+      { id: "large_bird", label: "중·대형조 (코뉴어·회색앵무)",
+        foodNote: "회색앵무는 특히 칼슘 결핍(저칼슘혈증)에 취약해요! 갑오징어뼈·칼슘 블록·케일 등 칼슘 공급원과 비타민D(UVB/햇빛)가 중요합니다.",
+        care: [
+          "지능이 높아 심심하면 자기 깃털을 뽑는 자해 행동을 할 수 있어요. 매일 1~2시간 이상 교감하고 뜯고 노는 포리징 장난감을 넣어 주세요.",
+          "스트레스나 수면 부족(어둡고 조용한 밤 10~12시간 수면 필수)이 쌓이면 소리를 크게 지를 수 있습니다."
+        ]
+      }
+    ],
+    hedgehog: [
+      { id: "all", label: "전체 공통" },
+      { id: "standard", label: "기름진 먹이·보온 집중 관리",
+        foodNote: "기름진 밀웜·치즈·고지방 간식을 자주 주면 지방간·비만으로 몸을 동그랗게 말지 못하게 돼요. 전용 사료 중심에 곤충은 하루 3~5마리 이내로!",
+        care: [
+          "20℃ 이하로 내려가면 동면(저체온 쇼크)에 빠져 위험해요. 겨울엔 24~26℃ 온열등/전기방석 온도 조절이 생명입니다.",
+          "발바닥이 건조하거나 각질이 쌓이기 쉬워 무향 풋밤이나 얕은 미온수 족욕으로 케어해 주세요."
+        ]
+      }
+    ],
+    turtle_water: [
+      { id: "all", label: "전체 공통" },
+      { id: "young", label: "아성체 (등갑 10cm 미만)",
+        foodNote: "성장기라 하루 1회 머리 크기만큼 급여하며, 감마루스·사료 등 동물성 단백질 비중이 높아요.",
+        care: [
+          "수온 26~28℃를 일정하게 유지하고, 수심이 너무 깊어 숨 쉬러 못 올라오는 일이 없도록 육지 경사로를 완만하게 두세요.",
+          "초기 눈병·폐렴에 취약하므로 환수 시 온도차를 1~2℃ 이내로 맞추세요."
+        ]
+      },
+      { id: "adult", label: "성체 (등갑 10cm 이상)",
+        foodNote: "성체는 주 3~4회로 급여 횟수를 줄이고, 청경채·상추·수초 등 식물성 비중을 늘려야 비만과 신장 질환을 막을 수 있어요.",
+        care: [
+          "배설량이 늘어나므로 고용량 외부여과기나 주기적인 부분 환수가 필수예요.",
+          "암컷 성체는 교배를 하지 않아도 무정란을 품고 산란처를 찾을 수 있어 산란장이나 칼슘 보충에 신경 써 주세요."
+        ]
+      }
+    ],
+    turtle_land: [
+      { id: "all", label: "전체 공통" },
+      { id: "mediterranean", label: "지중해종 (호스필드·헤르만·그리스)",
+        foodNote: "100% 엄격한 초식! 과일·고기·고단백 사료는 단 한 번의 실수에도 요산 결석과 등갑 피라미딩을 일으킬 수 있어요.",
+        care: [
+          "습도는 40~60%로 비교적 건조하게 유지하되, 건조한 바닥재만 쓰면 눈·호흡기가 마르므로 한쪽엔 촉촉한 은신처를 두세요.",
+          "호스필드(러시안)는 땅 파기 본능이 강해 바닥재를 깊게 깔아 주면 스트레스가 줄어요."
+        ]
+      },
+      { id: "tropical", label: "열대·다습종 (설가타·레오파드·레드풋)",
+        foodNote: "설가타·레오파드는 티모시 건초 등 고섬유질 초식이 필수예요. 단, 레드풋은 잡식 성향이 있어 가끔 과일·버섯 소량 급여가 허용됩니다.",
+        care: [
+          "어릴 때 습도(70~80%)가 부족하면 등갑이 울퉁불퉁 솟는 피라미딩이 심해지므로, 폐쇄형 사육장과 잦은 온욕이 필수입니다.",
+          "설가타는 성체가 되면 초대형(40~80kg)으로 자라므로 장기 사육 공간 계획이 필요합니다."
+        ]
+      }
+    ],
+    gecko: [
+      { id: "all", label: "전체 공통" },
+      { id: "leopard", label: "레오파드·팻테일 (건계·충식)",
+        foodNote: "100% 곤충식 도마뱀이에요! 과일 퓨레(슈퍼푸드)나 채소는 소화하지 못하니 절대 주지 말고, 귀뚜라미·밀웜에 칼슘+D3를 묻혀 주세요.",
+        care: [
+          "야행성이라 UVB 램프 필수까지는 아니지만, 배를 데워 소화를 돕는 바닥 핫존(28~31℃)과 쿨존(24~25℃) 온도 구배가 꼭 있어야 해요.",
+          "탈피를 돕기 위해 젖은 키친타월이나 수태를 넣은 습식 은신처를 상시 제공하세요."
+        ]
+      },
+      { id: "crested", label: "크레스티드·가고일 (습계·잡식)",
+        foodNote: "전용 과일 파우더(슈퍼푸드)를 물에 개어 주는 게 주식이고, 가끔 작은 귀뚜라미를 보충해요. 생과일보다 전용 퓨레가 가장 안전합니다.",
+        care: [
+          "22~25℃ 상온에서 잘 살며, 28℃ 이상의 여름철 고온에는 열사병으로 폐사할 수 있어 에어컨·쿨링 관리가 생명이에요.",
+          "나무 위에서 생활하는 수목형이라 세로로 긴 사육장과 인조 덩굴·유목을 배치하고 하루 1~2회 분무해 주세요."
+        ]
+      }
+    ],
+    bearded: [
+      { id: "all", label: "전체 공통" },
+      { id: "baby", label: "베이비 · 아성체 (성장기)",
+        foodNote: "곤충 70% : 채소 30% 비율! 매일 1~2회 귀뚜라미·두비아를 주되, 먹이 크기는 반드시 두 눈 사이 간격 이하로 줘야 척추 마비를 막아요.",
+        care: [
+          "성장기엔 칼슘 부족으로 뼈가 휘는 MBD가 매우 빠르게 오므로 10.0급 강한 UVB 램프와 칼슘 더스팅을 거르지 마세요.",
+          "탈수와 변비 예방을 위해 주 2~3회 미지근한 물(35℃)에서 10분간 온욕을 시켜 주면 좋아요."
+        ]
+      },
+      { id: "adult_bd", label: "성체 (다 큰 도마뱀)",
+        foodNote: "채소 70% : 곤충 30%로 식단을 전환하세요! 치커리·청경채·케일 등을 매일 주고, 귀뚜라미·밀웜은 주 2~3회만 줘야 지방간·비만을 막아요.",
+        care: [
+          "겨울철 일조량이 줄면 먹이를 끊고 잠만 자는 동면(브루메이션)에 들어갈 수 있어 체중이 빠지지 않는지 지켜보세요.",
+          "충분히 큰 사육장(가로 90~120cm 이상)과 38~40℃ 바스킹 존을 유지해야 소화 불량이 생기지 않습니다."
+        ]
+      }
+    ],
+    fish: [
+      { id: "all", label: "전체 공통" },
+      { id: "tropical", label: "일반 열대어 (구피·네온·코리도라스)",
+        foodNote: "수면 위에서 먹는 종(구피)과 바닥에서 먹는 종(코리도라스)의 사료 형태(부상성 vs 침강성)를 구분해 주세요.",
+        care: [
+          "열대어는 24~26℃ 히터 유지가 필수이며, 물갈이 시 새 물의 온도를 어항 물과 맞춰야 백점병을 예방해요.",
+          "과밀 사육 시 암모니아 수치가 급등하므로 물 1L당 소형어 1마리 이내로 여유 있게 키우세요."
+        ]
+      },
+      { id: "betta_gold", label: "베타 · 금붕어 (특성 맞춤)",
+        foodNote: "베타는 육식성이라 소형 육식 사료·냉동장구벌레를 소량씩(하루 2~4알)만 주고, 금붕어는 껍질 깐 삶은 완두콩·스피룰리나를 가끔 주면 부레병 예방에 좋아요.",
+        care: [
+          "베타는 수류(물살)가 강하면 지느러미가 찢어지고 스트레스를 받으니 여과기 수류를 약하게 조절하고, 어항 위 점프 방지 뚜껑을 덮으세요.",
+          "금붕어는 냉수어(18~22℃)로 히터가 꼭 필요하진 않지만 배설량이 많아 강력한 여과기와 주 1~2회 환수가 중요합니다."
+        ]
+      }
+    ]
+  };
+
+  function getSubtypeTips(sp, subId, item) {
+    if (!subId || subId === "all") return "";
+    const st = item.st[sp] || "warn";
+    const nm = item.name + " " + item.cat + " " + item.summary;
+    const tips = [];
+
+    if (sp === "dog") {
+      if (subId === "small") {
+        if (st === "no") tips.push("소형견은 체중이 적어 한 입·소량 섭취만으로도 중독·쇼크 위험이 훨씬 커요!");
+        else if (nm.includes("뼈") || nm.includes("과일") || nm.includes("고구마") || nm.includes("육류")) {
+          tips.push("소형견은 목구멍이 좁으니 새끼손톱 크기(1cm 이하)로 잘게 썰어 급여하세요.");
+        }
+      } else if (subId === "large") {
+        if (st !== "no" && (nm.includes("사료") || nm.includes("육류") || nm.includes("곡물") || nm.includes("밥"))) {
+          tips.push("대형견은 급하게 삼킨 뒤 바로 뛰면 위염전(위 꼬임) 위험이 있으니 식후 1시간 안정을 지켜 주세요.");
+        }
+      } else if (subId === "brachy") {
+        if (st !== "no" && (nm.includes("떡") || nm.includes("고구마") || nm.includes("사과") || nm.includes("당근") || nm.includes("육류") || nm.includes("뼈"))) {
+          tips.push("단두종(퍼그·시츄·불독)은 기도가 좁아 덩어리진 음식이 목에 걸리기 쉬워 아주 얇고 작게 잘라 주세요.");
+        }
+      } else if (subId === "back") {
+        if (st !== "no" && (nm.includes("간식") || nm.includes("육류") || nm.includes("유제품") || nm.includes("고구마") || nm.includes("당류"))) {
+          tips.push("허리 디스크 유의종은 살이 찌면 바로 척추에 무리가 가요! 간식은 일반 강아지의 절반 이하로만 주세요.");
+        }
+      } else if (subId === "dalmatian") {
+        if (nm.includes("간") || nm.includes("내장") || nm.includes("멸치") || nm.includes("어류") || nm.includes("콩") || nm.includes("육류")) {
+          tips.push("달마시안은 퓨린 함량이 높은 내장육·등푸른생선·콩류 섭취 시 요산 결석이 잘 생기니 피하거나 극소량만!");
+        }
+        if (nm.includes("조개") || nm.includes("간")) {
+          tips.push("베들링턴 테리어 등 구리 축적 소인이 있다면 간·해산물류는 급여하지 마세요.");
+        }
+      }
+    } else if (sp === "cat") {
+      if (subId === "long") {
+        if (nm.includes("캣그라스") || nm.includes("호박") || nm.includes("단호박") || nm.includes("식이섬유")) {
+          tips.push("장모종은 헤어볼 예방에 특히 도움이 되는 식재료예요! 물과 함께 소량 챙겨 주세요.");
+        } else if (st !== "no" && nm.includes("유제품")) {
+          tips.push("단두형 장모종(페르시안)은 넓고 얕은 접시에 덜어 주어야 코·수염에 묻지 않고 편하게 먹어요.");
+        }
+      } else if (subId === "joint") {
+        if (st !== "no" && (nm.includes("간식") || nm.includes("유제품") || nm.includes("오일") || nm.includes("연어"))) {
+          tips.push("관절 취약종(폴드·먼치킨)은 체중 관리가 생명! 간식 칼로리를 꼼꼼히 줄여 주세요.");
+        }
+      } else if (subId === "active" && st === "ok") {
+        tips.push("활동량 많은 스핑크스·벵갈은 에너지 소모가 커서 주식 사료 급여량을 10~15% 넉넉히 잡아도 좋아요.");
+      }
+    } else if (sp === "hamster" && subId === "dwarf") {
+      if (item.cat === "과일" || item.cat === "당류" || item.cat === "건과일" || nm.includes("당근") || nm.includes("고구마") || nm.includes("옥수수")) {
+        tips.push("⚠️ 드워프 햄스터는 당뇨병 극도로 취약! 달콤한 과일·당근·고구마·옥수수 등은 가급적 주지 마세요.");
+      }
+    } else if (sp === "rabbit" && subId === "long_fur") {
+      if (nm.includes("파인애플") || nm.includes("건초") || nm.includes("잎채소")) {
+        tips.push("장모종 토끼는 모구증 예방을 위해 매일 신선한 티모시 건초와 수분 많은 잎채소 관리가 핵심이에요.");
+      }
+    } else if (sp === "parrot" && subId === "large_bird") {
+      if (nm.includes("케일") || nm.includes("브로콜리") || nm.includes("칼슘")) {
+        tips.push("회색앵무 등 대형조는 칼슘 결핍이 잦아 짙은 녹색 잎채소와 칼슘 보충이 특히 중요해요!");
+      }
+    } else if (sp === "turtle_land") {
+      if (subId === "mediterranean" && (item.cat === "과일" || nm.includes("버섯"))) {
+        tips.push("지중해종(호스필드·헤르만)은 100% 초식이라 과일·단백질을 주면 결석·피라미딩 위험이 커져요!");
+      } else if (subId === "tropical" && (nm.includes("과일") || nm.includes("버섯") || nm.includes("건초"))) {
+        tips.push("설가타·레오파드는 건초·잎채소 100%, 레드풋만 예외적으로 소량의 과일·버섯을 가끔 줄 수 있어요.");
+      }
+    } else if (sp === "gecko") {
+      if (subId === "leopard" && (nm.includes("퓨레") || item.cat === "전용식" || item.cat === "과일")) {
+        tips.push("레오파드·팻테일게코는 100% 충식! 과일이나 크레스티드용 퓨레는 먹지 않아요.");
+      } else if (subId === "crested" && (item.cat === "곤충" || nm.includes("퓨레"))) {
+        tips.push("크레스티드게코는 과일 파우더(슈퍼푸드)가 주식이며, 곤충은 주 1~2회 보조로만 주면 됩니다.");
+      }
+    } else if (sp === "bearded") {
+      if (subId === "baby" && item.cat === "곤충") {
+        tips.push("아성체는 곤충 70% 비중! 단, 먹이 크기가 두 눈 사이 간격을 넘으면 척추 압박 마비가 올 수 있어요.");
+      } else if (subId === "adult_bd" && (item.cat === "곤충" || item.cat === "잎채소")) {
+        tips.push("성체는 잎채소 70% : 곤충 30%! 곤충은 주 2~3회로 줄이고 매일 신선한 채소를 급여하세요.");
+      }
+    } else if (sp === "fish" && subId === "betta_gold") {
+      if (nm.includes("완두콩") || nm.includes("장구벌레") || nm.includes("브라인")) {
+        tips.push("베타는 냉동장구벌레·소형 육식 사료를 소량만, 금붕어는 껍질 깐 삶은 완두콩이 부레병 예방에 좋아요!");
+      }
+    }
+    return tips.join(" ");
+  }
+
+  let curSpecies = getSaved("petguide_species", "dog");
+  if (!SP_NAME[curSpecies]) curSpecies = "dog";
+  let curFoodSub = getSaved("petguide_food_sub_" + curSpecies, "all");
+  let curFilter = getSaved("petguide_filter", "all");
+  const elQ = document.getElementById("food-q");
+
+  function renderFoodSubtypes() {
+    const subs = SUBTYPES[curSpecies] || [{ id: "all", label: "전체 공통" }];
+    if (!subs.some(x => x.id === curFoodSub)) curFoodSub = "all";
+    const row = document.getElementById("food-subtype-row");
+    row.innerHTML = subs.map(x => `<button type="button" class="sub-chip${x.id === curFoodSub ? " active" : ""}" data-sub="${x.id}">${x.label}</button>`).join("");
+    row.querySelectorAll(".sub-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        curFoodSub = btn.dataset.sub;
+        save("petguide_food_sub_" + curSpecies, curFoodSub);
+        renderFoodSubtypes();
+        renderFoods();
+      });
+    });
+    const banner = document.getElementById("food-subtype-banner");
+    const chosen = subs.find(x => x.id === curFoodSub);
+    if (chosen && chosen.foodNote) {
+      banner.innerHTML = `<strong>🔍 ${chosen.label} 식단 포인트</strong>${chosen.foodNote}`;
+      banner.classList.remove("hidden");
+    } else {
+      banner.classList.add("hidden");
+    }
+  }
+
+  function syncSpeciesUI() {
+    document.querySelectorAll("#species-grid .sp-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.species === curSpecies);
+    });
+    renderFoodSubtypes();
+  }
+  function syncFilterUI() {
+    document.querySelectorAll("#filter-chips .chip").forEach(b => {
+      b.classList.toggle("selected", b.dataset.filter === curFilter);
+    });
+  }
+
+  function renderFoods() {
+    const q = (elQ.value || "").trim().toLowerCase();
+    const list = document.getElementById("food-list");
+    list.innerHTML = "";
+
+    let cOk = 0, cWarn = 0, cNo = 0;
+    FOODS.forEach(item => {
+      const st = item.st[curSpecies] || "warn";
+      if (st === "ok") cOk++;
+      else if (st === "warn") cWarn++;
+      else cNo++;
+    });
+    document.getElementById("cnt-ok").textContent = cOk + "개";
+    document.getElementById("cnt-warn").textContent = cWarn + "개";
+    document.getElementById("cnt-no").textContent = cNo + "개";
+
+    const matched = FOODS.filter(item => {
+      const st = item.st[curSpecies] || "warn";
+      if (curFilter !== "all" && st !== curFilter) return false;
+      if (q) {
+        const hay = (item.name + " " + item.cat + " " + item.summary + " " + item.tip).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (matched.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "card";
+      empty.innerHTML = `<p class="note">검색 결과가 없어요. 다른 키워드(예: 포도, 참외, 두부, 완두콩)를 입력해 보세요.</p>`;
+      list.appendChild(empty);
+      return;
+    }
+
+    const isExotic = !["dog", "cat"].includes(curSpecies);
+    const hospUrl = isExotic
+      ? "https://map.naver.com/p/search/24시%20특수동물병원"
+      : "https://map.naver.com/p/search/24시%20동물병원";
+
+    matched.forEach((item, idx) => {
+      const st = item.st[curSpecies] || "warn";
+      const card = document.createElement("div");
+      card.className = `food-item st-${st}` + (q || idx === 0 ? " open" : "");
+      const emergHtml = st === "no" ? `
+        <div class="emergency-box">
+          <strong>🚨 만약 이미 먹었다면? (응급 대처)</strong>
+          <p>${item.emergency || "억지로 토하게 하거나 우유를 먹이지 마세요(식도 손상·폐렴 위험). 먹은 양과 시간을 적어 즉시 병원에 연락하세요."}</p>
+          <a class="hosp-btn" href="${hospUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">내 주변 ${isExotic ? "24시 특수동물병원" : "24시 동물병원"} 찾기</a>
+        </div>
+      ` : "";
+
+      card.innerHTML = `
+        <div class="food-head">
+          <div class="food-name">${item.name} <span class="food-cat">${item.cat}</span></div>
+          <span class="status-pill ${st}">${LABELS[st]}</span>
+        </div>
+        <p class="food-summary">${item.summary}</p>
+        <div class="food-detail">
+          ${(() => { const stTip = getSubtypeTips(curSpecies, curFoodSub, item); return stTip ? `<div class="sub-tip"><strong>✨ 세부 타입 팁:</strong> ${stTip}</div>` : ""; })()}
+          <p class="food-tip"><strong>${SP_NAME[curSpecies]} 급여 팁:</strong> ${item.tip}</p>
+          ${emergHtml}
+          <div class="food-ad">💡 ${item.ad}</div>
+        </div>
+      `;
+      card.addEventListener("click", () => card.classList.toggle("open"));
+      list.appendChild(card);
+    });
+  }
+
+  document.querySelectorAll("#species-grid .sp-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      curSpecies = b.dataset.species;
+      curFoodSub = getSaved("petguide_food_sub_" + curSpecies, "all");
+      save("petguide_species", curSpecies);
+      syncSpeciesUI();
+      renderFoods();
+    });
+  });
+
+  document.querySelectorAll("#filter-chips .chip").forEach(b => {
+    b.addEventListener("click", () => {
+      curFilter = b.dataset.filter;
+      save("petguide_filter", curFilter);
+      syncFilterUI();
+      renderFoods();
+    });
+  });
+
+  document.querySelectorAll("#quick-foods .chip").forEach(b => {
+    b.addEventListener("click", () => {
+      elQ.value = b.dataset.quick;
+      curFilter = "all";
+      save("petguide_q", elQ.value);
+      save("petguide_filter", "all");
+      syncFilterUI();
+      renderFoods();
+    });
+  });
+
+  elQ.addEventListener("input", () => {
+    save("petguide_q", elQ.value);
+    renderFoods();
+  });
+
+  // 급여량 계산기
+  const elCalcSp = document.getElementById("calc-species");
+  const elWeight = document.getElementById("calc-weight");
+  const elStage = document.getElementById("calc-stage");
+  const elKcal = document.getElementById("calc-kcal");
+  const elMeals = document.getElementById("calc-meals");
+
+  const FACTORS = {
+    dog: { neutered: 1.6, intact: 1.8, active: 2.0, diet: 1.0, senior: 1.3, growth: 2.5 },
+    cat: { neutered: 1.2, intact: 1.4, active: 1.6, diet: 0.8, senior: 1.1, growth: 2.2 }
+  };
+  const STAGE_MULT = { neutered: 1.0, intact: 1.1, active: 1.2, diet: 0.75, senior: 0.85, growth: 1.45 };
+  const STAGE_LABEL = { neutered: "중성화 성체", intact: "미중성화 성체", active: "활동량 많음", diet: "다이어트", senior: "노령기", growth: "성장기" };
+
+  const WHY_MEALS = {
+    dog: {
+      1: "하루 1회는 위장이 한꺼번에 늘어나 소화불량이나 대형견 위염전, 공복 구토(노란 위액 토) 위험이 커져요. 특별한 이유 없으면 2회 이상 나누는 게 안전합니다.",
+      2: "아침·저녁 12시간 간격으로 2회 나누면 혈당과 위산 분비가 안정돼 공복 구토를 막고 소화 흡수율도 가장 좋아요.",
+      3: "성장기 아기 강아지, 노령견, 초소형견은 한 번에 많이 못 먹고 공복이 길면 저혈당이 올 수 있어 3회로 소량씩 자주 주는 게 좋습니다."
+    },
+    cat: {
+      1: "고양이는 한 번에 많이 먹으면 바로 토하는 습성이 있어요. 하루 1회는 구토·방광염 스트레스를 유발하기 쉬워 비추천이에요.",
+      2: "아침·저녁 2회(또는 사료 2회+습식 1회)는 소화 부담을 줄이고 요로계 수분 섭취 리듬을 잡기 좋아요.",
+      3: "고양이는 본래 하루에 조금씩 여러 번 사냥해 먹는 습성이 있어 3회 이상 소량 분할 급여가 구토와 비만 예방에 가장 좋습니다."
+    },
+    hamster: "햄스터는 야행성이라 밤에 활동량이 몰려요. 볼주머니에 숨겨 놓는 습성이 있어 하루 1회 저녁에 정량만 주면 부패나 편식을 막고, 2회로 나눌 땐 아침엔 채소 소량·저녁엔 주식을 주는 게 좋아요.",
+    rabbit: "토끼는 장이 24시간 계속 움직여야 하는 동물이라 건초는 무제한으로 두고, 고열량 펠렛만 아침·저녁 2회로 나눠 주어야 맹장 발효 균형과 비만 예방에 좋아요.",
+    parrot: "앵무새는 모이주머니(소낭)가 작아 한 번에 많이 못 먹어요. 아침·저녁 2회 이상 나눠 주어야 혈당이 떨어지지 않고 소화 정체를 막을 수 있어요.",
+    hedgehog: "고슴도치는 완전 야행성이라 밤에만 활발히 움직여요. 저녁 활동 시작 직전 1회 주거나, 야식 습관이 있으면 초저녁·새벽 2회로 나누면 소화와 체중 관리에 좋습니다.",
+    turtle_water: "반수생 거북이는 변온동물이라 소화가 느려요. 아성체는 매일 1회, 성체는 과식 시 갑피가 울퉁불퉁해지는(피라미딩) 걸 막기 위해 주 3~4회 띄엄띄엄 주는 게 핵심입니다.",
+    turtle_land: "육지거북은 섬유질이 많은 잎채소를 천천히 소화해요. 아침에 일광욕(바스킹)으로 몸이 따뜻해진 뒤 1회 주는 것이 소화 효소 활성화에 가장 좋아요.",
+    gecko: "충식성 게코(레오파드 등)는 핫존 온도에 의존해 소화하기 때문에 매일 과식하면 장폐색이 와요. 아성체는 매일, 성체는 2~3일에 1회로 간격을 두는 게 장 건강에 좋습니다.",
+    bearded: "비어디드래곤은 아성체 땐 성장을 위해 충식 위주로 매일 2회, 성체가 되면 채소 70% + 곤충 30% 비율로 하루 1회 아침(일광욕 전후)에 주는 게 비만·지방간 예방에 좋아요.",
+    fish: "물고기는 위가 아주 작거나 없어서 한 번에 많이 주면 소화 못 시키고 남은 밥이 암모니아로 변해 수질이 썩어요. 1~2분 안에 다 먹을 극소량을 하루 1~2회 나눠 주는 게 비결입니다."
+  };
+
+  const SMALL_PET_INFO = {
+    hamster: { weightLabel: "몸무게 (g)", weightUnit: "g", defW: 120, guide: "햄스터는 하루에 자기 몸무게의 약 10~15%를 먹어요. 익스트루전 펠렛 사료를 기본으로 두고, 해바라기씨는 하루 1~3알만 주세요." },
+    rabbit: { weightLabel: "몸무게 (kg)", weightUnit: "kg", defW: 1.8, guide: "토끼는 건초(티모시) 80~85% 무제한 급여가 핵심이에요! 펠렛 사료는 하루 체중의 2~3%만, 신선한 잎채소는 한 줌 정도가 적당합니다." },
+    parrot: { weightLabel: "몸무게 (g)", weightUnit: "g", defW: 90, guide: "앵무새는 하루 체중의 약 10~15%를 먹어요. 알곡 위주보다 펠렛 60% + 채소·과일·씨앗 조합이 지방간 예방에 좋습니다." },
+    hedgehog: { weightLabel: "몸무게 (g)", weightUnit: "g", defW: 400, guide: "고슴도치는 비만 예방이 중요해요. 하루 권장량은 전용 사료 기준 체중의 약 4~5%이며, 밀웜은 하루 3~5마리 이내로 제한하세요." },
+    turtle_water: { weightLabel: "등갑 길이 (cm)", weightUnit: "cm", defW: 12, guide: "반수생 거북이는 '거북이 머리 크기(목 제외)' 정도를 한 끼 기준량으로 보고, 아성체는 매일, 성체는 주 3~4회 급여가 적당해요." },
+    turtle_land: { weightLabel: "등갑 길이 (cm)", weightUnit: "cm", defW: 15, guide: "육지거북은 100% 초식! 치커리·청경채·티모시 건초 위주로 등갑 크기 정도의 잎채소를 매일 아침 급여하고, 과일·단백질은 피하세요." },
+    gecko: { weightLabel: "몸무게 (g)", weightUnit: "g", defW: 45, guide: "충식성 게코는 양 눈 사이 간격 이하 크기의 귀뚜라미·밀웜에 칼슘+D3 파우더를 묻혀(더스팅) 급여하고, 크레스티드 게코는 전용 슈퍼푸드를 줍니다." },
+    bearded: { weightLabel: "몸무게 (g)", weightUnit: "g", defW: 320, guide: "비어디드래곤은 나이에 따라 식단이 달라져요! 아성체는 곤충 70% + 채소 30%, 성체는 채소(치커리·청경채) 70% + 곤충 30% 비율이 정석입니다." },
+    fish: { weightLabel: "어항 마리 수", weightUnit: "마리", defW: 10, guide: "열대어·금붕어는 먹이를 남기지 않는 게 생명이에요. 주 1일은 굶겨서(단식일) 부레병과 수질 악화를 예방하는 브리더도 많습니다." }
+  };
+
+  function syncCalcMode() {
+    const sp = elCalcSp.value;
+    const isDogCat = sp === "dog" || sp === "cat";
+    document.getElementById("kcal-wrap").classList.toggle("hidden", !isDogCat);
+    if (isDogCat) {
+      document.getElementById("weight-label").textContent = "몸무게";
+      document.getElementById("weight-unit").textContent = "kg";
+    } else {
+      const m = SMALL_PET_INFO[sp];
+      document.getElementById("weight-label").textContent = m.weightLabel;
+      document.getElementById("weight-unit").textContent = m.weightUnit;
+    }
+  }
+
+  function calcFood() {
+    const sp = elCalcSp.value;
+    const w = Math.max(1, parseFloat(elWeight.value) || 1);
+    const stage = elStage.value;
+    const meals = Math.max(1, parseInt(elMeals.value, 10) || 2);
+    const mult = STAGE_MULT[stage] || 1.0;
+
+    if (sp === "dog" || sp === "cat") {
+      const kcalPer100 = Math.max(100, parseFloat(elKcal.value) || 360);
+      const rer = 70 * Math.pow(w, 0.75);
+      const der = rer * (FACTORS[sp][stage] || 1.4);
+      const dailyGram = (der / kcalPer100) * 100;
+      const perMeal = dailyGram / meals;
+      const treatMax = der * 0.10;
+
+      document.getElementById("daily-gram").textContent = Math.round(dailyGram).toLocaleString("ko-KR");
+      document.getElementById("daily-unit").textContent = "g / 하루";
+      document.getElementById("calc-badge").textContent = `${SP_NAME[sp]} · ${STAGE_LABEL[stage]}`;
+      document.getElementById("calc-desc").textContent = `하루 ${meals}회 기준, 한 끼에 약 ${Math.round(perMeal)}g씩 주시면 알맞아요.`;
+      document.getElementById("k1").textContent = "하루 필요 열량"; document.getElementById("v1").textContent = Math.round(der) + " kcal";
+      document.getElementById("k2").textContent = "간식 허용 상한"; document.getElementById("v2").textContent = Math.round(treatMax) + " kcal";
+      document.getElementById("k3").textContent = "1회 급여량"; document.getElementById("v3").textContent = Math.round(perMeal) + " g";
+      document.getElementById("why-title").textContent = `${SP_NAME[sp]} 하루 ${meals}회 급여 이유`;
+      document.getElementById("why-desc").textContent = WHY_MEALS[sp][meals];
+      document.getElementById("species-guide-note").textContent = "간식은 하루 권장 칼로리의 10% 이내로 주어야 사료 거부나 비만을 막을 수 있어요. 사료 포장지 뒷면의 100g당 kcal를 넣으면 더 정확해집니다.";
+      return;
+    }
+
+    const m = SMALL_PET_INFO[sp];
+    document.getElementById("calc-badge").textContent = `${SP_NAME[sp]} · ${STAGE_LABEL[stage]}`;
+    document.getElementById("why-title").textContent = `${SP_NAME[sp]} 급여 횟수 · 간격 이유`;
+    document.getElementById("why-desc").textContent = WHY_MEALS[sp];
+    document.getElementById("species-guide-note").textContent = m.guide;
+
+    if (sp === "hamster") {
+      const daily = w * 0.12 * mult, perMeal = daily / meals;
+      document.getElementById("daily-gram").textContent = daily.toFixed(1);
+      document.getElementById("daily-unit").textContent = "g / 하루";
+      document.getElementById("calc-desc").textContent = `체중 ${w}g(${STAGE_LABEL[stage]}) 기준 하루 ${daily.toFixed(1)}g, 1회 약 ${perMeal.toFixed(1)}g 급여!`;
+      document.getElementById("k1").textContent = "1회 급여량"; document.getElementById("v1").textContent = perMeal.toFixed(1) + " g";
+      document.getElementById("k2").textContent = "해바라기씨"; document.getElementById("v2").textContent = stage === "diet" ? "주 2~3알" : "하루 1~3알";
+      document.getElementById("k3").textContent = "권장 횟수"; document.getElementById("v3").textContent = "저녁 1~2회";
+    } else if (sp === "rabbit") {
+      const daily = w * 1000 * 0.025 * mult, perMeal = daily / meals;
+      document.getElementById("daily-gram").textContent = Math.round(daily);
+      document.getElementById("daily-unit").textContent = "g 펠렛 + 건초 무제한";
+      document.getElementById("calc-desc").textContent = `체중 ${w}kg(${STAGE_LABEL[stage]}) 기준 펠렛 하루 ${Math.round(daily)}g(1회 약 ${Math.round(perMeal)}g) + 티모시 무제한!`;
+      document.getElementById("k1").textContent = "1회 펠렛량"; document.getElementById("v1").textContent = Math.round(perMeal) + " g";
+      document.getElementById("k2").textContent = "티모시 건초"; document.getElementById("v2").textContent = "80% 무제한";
+      document.getElementById("k3").textContent = "생채소"; document.getElementById("v3").textContent = "하루 한 줌";
+    } else if (sp === "parrot") {
+      const daily = w * 0.12 * mult, perMeal = daily / meals;
+      document.getElementById("daily-gram").textContent = daily.toFixed(1);
+      document.getElementById("daily-unit").textContent = "g / 하루";
+      document.getElementById("calc-desc").textContent = `체중 ${w}g(${STAGE_LABEL[stage]}) 기준 하루 ${daily.toFixed(1)}g, ${meals}회 분할 시 1회 약 ${perMeal.toFixed(1)}g!`;
+      document.getElementById("k1").textContent = "1회 급여량"; document.getElementById("v1").textContent = perMeal.toFixed(1) + " g";
+      document.getElementById("k2").textContent = "펠렛 비중"; document.getElementById("v2").textContent = "60~70%";
+      document.getElementById("k3").textContent = "채소·씨앗"; document.getElementById("v3").textContent = "30~40%";
+    } else if (sp === "hedgehog") {
+      const daily = Math.max(10, w * 0.045 * mult), perMeal = daily / meals;
+      document.getElementById("daily-gram").textContent = Math.round(daily);
+      document.getElementById("daily-unit").textContent = "g / 하루";
+      document.getElementById("calc-desc").textContent = `체중 ${w}g(${STAGE_LABEL[stage]}) 기준 하루 ${Math.round(daily)}g, ${meals}회 기준 1회 약 ${Math.round(perMeal)}g!`;
+      document.getElementById("k1").textContent = "1회 급여량"; document.getElementById("v1").textContent = Math.round(perMeal) + " g";
+      document.getElementById("k2").textContent = "밀웜 상한"; document.getElementById("v2").textContent = stage === "diet" ? "1~2마리" : "3~5마리";
+      document.getElementById("k3").textContent = "추천 시간"; document.getElementById("v3").textContent = "야간 활동시";
+    } else if (sp === "turtle_water") {
+      const isYoung = stage === "growth" || w < 10;
+      const freq = isYoung ? "하루 1회" : "주 3~4회";
+      document.getElementById("daily-gram").textContent = freq;
+      document.getElementById("daily-unit").textContent = "머리 크기 기준";
+      document.getElementById("calc-desc").textContent = `등갑 ${w}cm(${STAGE_LABEL[stage]}) 기준, 머리(목 제외) 크기만큼 ${freq} 급여하세요.`;
+      document.getElementById("k1").textContent = "1회 기준량"; document.getElementById("v1").textContent = "머리 크기";
+      document.getElementById("k2").textContent = "권장 주기"; document.getElementById("v2").textContent = freq;
+      document.getElementById("k3").textContent = "칼슘·UVB"; document.getElementById("v3").textContent = "필수 관리";
+    } else if (sp === "turtle_land") {
+      document.getElementById("daily-gram").textContent = "등갑 크기";
+      document.getElementById("daily-unit").textContent = "잎채소 매일 1회";
+      document.getElementById("calc-desc").textContent = `등갑 ${w}cm(${STAGE_LABEL[stage]}) 기준, 잎채소를 등갑 면적만큼 매일 아침 급여하세요.`;
+      document.getElementById("k1").textContent = "식성"; document.getElementById("v1").textContent = "100% 초식";
+      document.getElementById("k2").textContent = "칼슘 더스팅"; document.getElementById("v2").textContent = "주 2~3회";
+      document.getElementById("k3").textContent = "과일·단백질"; document.getElementById("v3").textContent = "금지";
+    } else if (sp === "gecko") {
+      const isYoung = stage === "growth" || w < 25;
+      const bugs = isYoung ? Math.max(4, Math.round(w * 0.3)) : Math.max(5, Math.round(w * 0.16 * mult));
+      const freq = isYoung ? "매일 1회" : "2~3일 1회";
+      document.getElementById("daily-gram").textContent = `${bugs}마리`;
+      document.getElementById("daily-unit").textContent = `/ ${freq}`;
+      document.getElementById("calc-desc").textContent = `체중 ${w}g(${STAGE_LABEL[stage]}) 기준, 귀뚜라미/밀웜 ${bugs}마리(${freq}) + 칼슘 더스팅!`;
+      document.getElementById("k1").textContent = "권장 주기"; document.getElementById("v1").textContent = freq;
+      document.getElementById("k2").textContent = "먹이 크기"; document.getElementById("v2").textContent = "눈 사이 이하";
+      document.getElementById("k3").textContent = "게코 퓨레"; document.getElementById("v3").textContent = "잡식종 이틀1회";
+    } else if (sp === "bearded") {
+      const isYoung = stage === "growth" || w < 150;
+      const ratio = isYoung ? "곤충 70 · 채소 30" : "채소 70 · 곤충 30";
+      const bugs = isYoung ? "매일 10~15마리" : "주 2~3회 5~8마리";
+      document.getElementById("daily-gram").textContent = isYoung ? "매일 급여" : "채소 매일";
+      document.getElementById("daily-unit").textContent = ratio;
+      document.getElementById("calc-desc").textContent = `체중 ${w}g(${STAGE_LABEL[stage]}) 기준, ${ratio} 비율로 곤충은 ${bugs}!`;
+      document.getElementById("k1").textContent = "곤충 급여"; document.getElementById("v1").textContent = bugs;
+      document.getElementById("k2").textContent = "잎채소"; document.getElementById("v2").textContent = "매일 신선하게";
+      document.getElementById("k3").textContent = "바스킹 온도"; document.getElementById("v3").textContent = "38~40℃";
+    } else if (sp === "fish") {
+      const cnt = Math.round(w);
+      document.getElementById("daily-gram").textContent = `${meals}회 · 1~2분`;
+      document.getElementById("daily-unit").textContent = "소량 분할";
+      document.getElementById("calc-desc").textContent = `${cnt}마리(${STAGE_LABEL[stage]}) 기준, 하루 ${meals}회 나누어 1~2분 안에 다 먹을 양만 주세요.`;
+      document.getElementById("k1").textContent = "1회 기준"; document.getElementById("v1").textContent = "눈알 크기/마리";
+      document.getElementById("k2").textContent = "권장 횟수"; document.getElementById("v2").textContent = `하루 ${meals}회`;
+      document.getElementById("k3").textContent = "수질 관리"; document.getElementById("v3").textContent = "주 1일 단식";
+    }
+  }
+
+  elCalcSp.addEventListener("change", () => {
+    const sp = elCalcSp.value;
+    if (sp === "dog") elWeight.value = "5.0";
+    else if (sp === "cat") elWeight.value = "4.2";
+    else elWeight.value = String(SMALL_PET_INFO[sp].defW);
+    save("petguide_calc_calc-species", sp);
+    save("petguide_calc_calc-weight", elWeight.value);
+    syncCalcMode();
+    calcFood();
+  });
+
+  [elStage, elMeals].forEach(el => {
+    el.addEventListener("change", () => { save("petguide_calc_" + el.id, el.value); calcFood(); });
+  });
+  [elWeight, elKcal].forEach(el => {
+    el.addEventListener("input", () => { save("petguide_calc_" + el.id, el.value); calcFood(); });
+  });
+
+  // 3. 돌봄 · 교육 백과 데이터 (11종)
+  const CARE_DATA = {
+    dog: {
+      basic: [
+        "산책은 단순 운동이 아니라 후각을 쓰는 정신 활동이에요. 하루 최소 20~30분 이상 냄새 맡기(노즈워크) 위주 산책이 스트레스를 확 줄여 줍니다.",
+        "미끄러운 장판·마루는 슬개골 탈구의 주원인이라 활동 공간엔 미끄럼방지 매트를 깔아 주세요."
+      ],
+      train: [
+        "원하는 행동을 했을 때 1~2초 안에 칭찬·간식을 주는 '긍정 강화'가 가장 빠르고 오래 갑니다.",
+        "배변 교육은 실수했을 때 조용히 닦아 무시하고, 패드에 성공했을 때만 크게 보상해 주세요."
+      ],
+      dont: [
+        "코를 때리거나 큰 소리로 소리 지르는 체벌 (주인을 무서워하게 돼 입질이 심해져요)",
+        "배변 실수 혼내기 ('주인 앞에서 싸면 안 된다'고 오해해 숨어서 싸기 시작해요)",
+        "목줄을 세게 당기며 끌고 가기 (경추·기관지 손상 위험)"
+      ],
+      alert: [
+        "평소 먹던 밥·간식을 24시간 이상 거부하거나, 노란/붉은 구토를 반복할 때",
+        "배를 만졌을 때 낑낑대며 웅크리거나 잇몸 색이 창백해졌을 때"
+      ]
+    },
+    cat: {
+      basic: [
+        "고양이는 '수직 공간' 동물이에요. 캣타워·창가 해먹처럼 높은 곳에서 집안을 내려다볼 수 있어야 안정을 느낍니다.",
+        "화장실 개수는 '고양이 수 + 1개'가 기본이며, 하루 2회 이상 치워 주어야 방광염을 막을 수 있어요."
+      ],
+      train: [
+        "소파를 긁으면 혼내지 말고 소파 바로 옆에 튼튼한 스크래처를 두고 캣닙으로 유도하세요.",
+        "손으로 놀아 주면 손=사냥감으로 인식해 물게 되니 반드시 낚싯대·장난감으로 놀아 주세요."
+      ],
+      dont: [
+        "분무기로 물 뿌리기·큰 소리 내기 (원인 연결을 못 하고 주인에 대한 신뢰만 깨져요)",
+        "잦은 목욕 (특수 피부병 아니면 1년에 1~2회 이하, 스스로 그루밍으로 충분해요)",
+        "눈을 똑바로 오래 응시하기 (위협으로 느껴요. 천천히 눈을 감았다 뜨는 '눈 키스'가 애정 표현)"
+      ],
+      alert: [
+        "화장실에 자주 들락거리는데 소변이 안 나오거나 소량만 볼 때 (수컷 요로폐색은 응급!)",
+        "입을 벌리고 개처럼 헥헥거리며 숨 쉴 때 (심장·호흡 이상 신호)"
+      ]
+    },
+    hamster: {
+      basic: [
+        "바닥재(베딩)는 굴을 팔 수 있게 최소 10~15cm 이상 두껍게 깔고, 쳇바퀴는 허리가 휘지 않는 큰 사이즈(골든 26cm↑·드워프 20cm↑)가 필수예요.",
+        "적정 온도는 20~25℃. 15℃ 이하로 떨어지면 위험한 가사상태(동면)에 빠질 수 있어요."
+      ],
+      train: [
+        "데려온 첫 3~5일은 만지지 말고 냄새가 묻은 휴지를 넣어 주며 환경 적응을 기다려 주세요.",
+        "손바닥 위에 해바라기씨를 올려 스스로 올라오게 하는 '핸드테이밍'을 하루 5분씩 천천히 반복하세요."
+      ],
+      dont: [
+        "한 케이지에 두 마리 이상 합사하기 (단독 생활 동물이라 서로 물어 죽여요)",
+        "물 목욕 시키기 (저체온증·쇼크로 사망 위험! 모래 목욕만 해 주세요)",
+        "낮에 자고 있는데 깨워서 억지 핸들링하기 (수명 단축·물림 사고 원인)"
+      ],
+      alert: [
+        "엉덩이 주변이 젖어 있고 냄새가 날 때 (치명적인 '웨트테일' 장염 신호, 즉시 병원!)",
+        "볼주머니가 며칠째 한쪽만 부풀어 있거나 쳇바퀴를 전혀 안 탈 때"
+      ]
+    },
+    rabbit: {
+      basic: [
+        "소화기관이 24시간 멈추지 않고 움직여야 해서 신선한 건초(티모시)와 깨끗한 물이 항상 있어야 해요.",
+        "척추가 매우 약하고 뒷발 힘이 강해서 잘못 안으면 허리가 부러질 수 있어요."
+      ],
+      train: [
+        "토끼가 주로 배변하는 구석에 화장실을 두고, 그 안에 티모시 건초를 걸어 주면 먹으면서 자연스럽게 배변해요.",
+        "이마·볼 주변을 부드럽게 쓰다듬어 주면 신뢰가 쌓여 행복한 '이갈이(골골송)'를 해 줍니다."
+      ],
+      dont: [
+        "귀를 잡거나 배가 하늘을 보게 뒤집기 ('트랜스'는 공포에 질려 얼어붙은 거라 심장에 무리가 가요)",
+        "물 목욕 시키기 (쇼크사 위험! 더러운 부분만 물수건으로 닦아 주세요)",
+        "갑자기 큰 소리 내거나 뒤에서 덮치듯 잡기 (놀라서 발버둥 치다 골절 위험)"
+      ],
+      alert: [
+        "12시간 이상 밥을 안 먹고 똥 크기가 작아지거나 아예 안 나올 때 (장 정체는 24시간 내 위독!)",
+        "고개가 한쪽으로 기울어지거나 눈·코 주변이 젖어 있을 때"
+      ]
+    },
+    parrot: {
+      basic: [
+        "지능이 매우 높아(2~4세 수준) 하루 1~2시간 이상 교감과 씹을 수 있는 나무 장난감이 필요해요.",
+        "호흡기가 극도로 예민해 테프론(코팅 프라이팬) 가열 연기, 향초, 디퓨저에 치명적입니다."
+      ],
+      train: [
+        "손가락을 배 아래쪽에 가볍게 대며 '올라와(스텝업)'를 반복하고, 올라오면 즉시 간식으로 보상하세요.",
+        "소리를 지를 때 혼내면 '관심 끄는 법'으로 학습해요. 조용할 때만 반응해 주세요."
+      ],
+      dont: [
+        "코팅 프라이팬·에어프라이어 고온 가열 시 같은 공간에 두기 (폐 부종으로 수 분 내 사망 위험)",
+        "날개·등 쪽을 계속 쓰다듬기 (발정·공격성·알 막힘을 유발해요. 머리·볼만 만져 주세요)",
+        "문이나 창문 열린 채로 방치하기 (유리창 충돌·실종 사고 1위)"
+      ],
+      alert: [
+        "털을 부풀리고 바닥에 웅크려 눈을 감고 있을 때 (아픔을 숨기다 티가 나면 이미 위급!)",
+        "꼬리를 숨 쉴 때마다 위아래로 까딱거릴 때 (호흡곤란 신호)"
+      ]
+    },
+    hedgehog: {
+      basic: [
+        "추위에 매우 약해요. 사육장 온도는 24~27℃를 유지해야 하며 20℃ 아래로 내려가면 위험해집니다.",
+        "야행성이라 밤에 쳇바퀴를 타며 활동하고, 발바닥 청결 관리가 중요해요."
+      ],
+      train: [
+        "가시를 세울 땐 억지로 만지지 말고, 주인 냄새가 밴 낡은 티셔츠를 은신처에 넣어 익숙하게 해 주세요.",
+        "아래에서 두 손으로 배를 부드럽게 받쳐 올리며 조용한 곳에서 친해지세요."
+      ],
+      dont: [
+        "가시를 세웠을 때 놀라서 떨어뜨리거나 큰 소리로 혼내기",
+        "두 마리 합사하기 (영역 다툼으로 크게 다쳐요)",
+        "가루 날리는 모래·톱밥 베딩 쓰기 (호흡기·눈 염증 위험)"
+      ],
+      alert: [
+        "배를 만졌을 때 차갑고 몸을 웅크린 채 움직이지 않을 때 (저체온 응급! 보온 후 병원)",
+        "발톱이 길어 피가 나거나 뒷다리를 질질 끌 때"
+      ]
+    },
+    turtle_water: {
+      basic: [
+        "햇빛(UVB 램프)과 스팟(일광욕 30~32℃)이 없으면 등갑이 물러지는 '연갑증'에 걸려요.",
+        "등갑을 완전히 말릴 수 있는 육지(바스킹 존)와 히터·여과기가 필수입니다."
+      ],
+      train: [
+        "안정된 환경과 핀셋 급여 패턴을 기억하며 주인을 보면 물장구치며 다가오는 '먹이 반응'이 생겨요.",
+        "처음엔 만지지 말고 먹이 줄 때만 조용히 다가가 신뢰를 쌓으세요."
+      ],
+      dont: [
+        "유리창 두드리기, 자주 물 밖으로 꺼내 바닥에 풀기 (감기·폐렴·스트레스 주원인)",
+        "찬 수돗물 바로 갈아 주기 (수온 급변 쇼크! 염소 제거한 미지근한 물 사용)"
+      ],
+      alert: [
+        "물 위에 비스듬히 기울어져 뜨거나 잠수를 못 할 때 (폐렴 신호! 즉시 파충류 병원)",
+        "눈이 붓고 감겨 있거나 입 주변에 거품·콧물이 보일 때"
+      ]
+    },
+    turtle_land: {
+      basic: [
+        "육지거북은 온습도 관리와 UVB 램프(칼슘 합성), 바닥재(코코피트/바크 등)의 적정 습도 유지가 핵심이에요.",
+        "100% 초식 동물이며 온욕(따뜻한 물에 10~15분)을 주 2~3회 해 주면 요산 배출과 탈수 예방에 좋습니다."
+      ],
+      train: [
+        "손으로 자주 들어 올리면 공중 부양 공포를 느껴요. 먹이 줄 때 손에서 잎채소를 받아먹게 하면 경계심이 풀립니다.",
+        "매일 비슷한 시간(아침 등 켠 뒤)에 온욕과 먹이 루틴을 만들어 주면 스트레스가 줄어요."
+      ],
+      dont: [
+        "고단백 사료·과일·육류 주기 (등갑이 울퉁불퉁 솟는 피라미딩과 신장 손상 주원인!)",
+        "바닥에 맨바닥(장판·유리)으로 키워 다리가 미끄러지게 하기 (관절 변형 위험)",
+        "낮은 온도(20℃ 이하)에 방치하기 (소화 정체·호흡기 질환)"
+      ],
+      alert: [
+        "코에서 맑거나 누런 콧물이 나고 씩씩거리는 소리가 날 때 (상부 호흡기 감염!)",
+        "요산(하얀 배설물)이 너무 딱딱한 돌처럼 나오거나 며칠째 배변이 없을 때"
+      ]
+    },
+    gecko: {
+      basic: [
+        "레오파드게코(건계·충식)와 크레스티드게코(습계·잡식)는 환경이 달라요. 종에 맞는 은신처·온습도(22~28℃)가 필수입니다.",
+        "칼슘제와 비타민 D3 보충이 없으면 뼈가 휘는 MBD(대사성 골질환)가 옵니다."
+      ],
+      train: [
+        "위에서 손이 내려오면 천적으로 착각해요. 앞이나 옆에서 천천히 손을 대고 스스로 올라오게 유도하세요.",
+        "어릴 때 너무 자주 만지면 꼬리를 스스로 끊는 '자절'을 할 수 있어 성체가 될 때까지 짧게 다루세요."
+      ],
+      dont: [
+        "꼬리를 잡거나 당기기 (방어 기제로 꼬리가 끊어집니다!)",
+        "탈피 껍질이 안 벗겨진다고 마른 손으로 억지로 뜯기 (피부 괴사 위험! 습식 은신처로 불린 뒤 면봉으로 살살)",
+        "밥 먹은 직후 만지기 (소화 불량으로 토할 수 있어요)"
+      ],
+      alert: [
+        "턱이 물렁해지거나 다리가 떨리고 휘어 보일 때 (칼슘 부족 MBD 신호)",
+        "꼬리가 급격히 가늘어지고 먹이를 1~2주 이상 거부할 때"
+      ]
+    },
+    bearded: {
+      basic: [
+        "비어디드래곤은 사막형 주행성 도마뱀이라 강한 UVB 램프와 38~40℃ 바스킹 스팟(일광욕 존)이 필수예요!",
+        "아성체는 곤충 위주, 성체는 잎채소 위주로 식단이 전환되는 잡식성입니다."
+      ],
+      train: [
+        "사육장 앞에서 천천히 손을 내밀어 턱 밑·배를 받쳐 들어 올리면 순하게 어깨나 무릎에 잘 올라와 있어요.",
+        "수염을 검게 부풀리는(블랙비어드) 건 스트레스나 경계 신호니 그땐 쉬게 해 주세요."
+      ],
+      dont: [
+        "UVB·바스킹 램프 없이 키우기 (먹은 걸 소화 못 해 장폐색·마비가 옵니다)",
+        "너무 큰 귀뚜라미·밀웜 주기 (양 눈 사이 간격보다 크면 척추 압박으로 뒷다리 마비 위험!)",
+        "사육장 바닥에 고운 모래 깔기 (섭취 시 장폐색 유발, 키친타월·타일 바닥 추천)"
+      ],
+      alert: [
+        "수염(턱 밑)이 계속 시커멓게 변해 있고 무기력할 때",
+        "뒷다리를 끌거나 발가락이 떨릴 때 (장폐색·칼슘 부족 신호)"
+      ]
+    },
+    fish: {
+      basic: [
+        "물고기를 키우는 건 '물을 키우는 것'이에요. 여과 사이클(물잡이)을 1~2주 잡은 뒤 입수해야 폐사를 막아요.",
+        "적정 수온(열대어 24~26℃, 금붕어 18~22℃) 유지와 정기적인 부분 환수(주 1회 20~30%)가 핵심입니다."
+      ],
+      train: [
+        "매일 같은 시간·같은 위치에서 밥을 주면 주인 손가락을 기억해 수면 위로 반기러 올라옵니다.",
+        "베타는 하루 5분 정도 거울을 보여 주는 '플레어링' 운동이 변비와 지느러미 뭉침 예방에 좋아요."
+      ],
+      dont: [
+        "어항 물 전체를 한 번에 갈고 여과기 스펀지를 수돗물로 씻기 (유익한 여과 박테리아 몰살!)",
+        "수돗물(염소)을 물갈이약 없이 그대로 붓기 (아가미 손상으로 즉사 위험)",
+        "배부르라고 사료 많이 뿌리기 (수질 악화·폐사 원인 1위)"
+      ],
+      alert: [
+        "몸에 하얀 소금알 같은 점이 퍼지거나(백점병) 지느러미가 녹아 갈라질 때",
+        "수면 위에서 계속 뻐끔거리거나 배가 부풀어 뒤집혀 뜰 때"
+      ]
+    }
+  };
+
+  let curCareSp = getSaved("petguide_care_sp", "dog");
+  if (!CARE_DATA[curCareSp]) curCareSp = "dog";
+  let curCareSub = getSaved("petguide_care_sub_" + curCareSp, "all");
+  function renderCareSubtypes() {
+    const subs = SUBTYPES[curCareSp] || [{ id: "all", label: "전체 공통" }];
+    if (!subs.some(x => x.id === curCareSub)) curCareSub = "all";
+    const row = document.getElementById("care-subtype-row");
+    row.innerHTML = subs.map(x => `<button type="button" class="sub-chip${x.id === curCareSub ? " active" : ""}" data-csub="${x.id}">${x.label}</button>`).join("");
+    row.querySelectorAll(".sub-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        curCareSub = btn.dataset.csub;
+        save("petguide_care_sub_" + curCareSp, curCareSub);
+        renderCareSubtypes();
+        renderCare();
+      });
+    });
+  }
+  function syncCareUI() {
+    document.querySelectorAll("#care-species-grid .sp-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.careSpecies === curCareSp);
+    });
+    renderCareSubtypes();
+  }
+  function renderCare() {
+    const d = CARE_DATA[curCareSp] || CARE_DATA.dog;
+    const subs = SUBTYPES[curCareSp] || [];
+    const chosenSub = subs.find(x => x.id === curCareSub);
+    const body = document.getElementById("care-body");
+    const mkList = arr => arr.map(t => `<li>${t}</li>`).join("");
+    const subHtml = (chosenSub && chosenSub.care) ? `
+      <div class="care-block subtype">
+        <div class="care-head">✨ ${chosenSub.label} 맞춤 돌봄 · 취약 질환</div>
+        <ul class="care-ul">${mkList(chosenSub.care)}</ul>
+      </div>` : "";
+    body.innerHTML = subHtml + `
+      <div class="care-block basic">
+        <div class="care-head">📌 ${SP_NAME[curCareSp]} 기본 상식 · 환경</div>
+        <ul class="care-ul">${mkList(d.basic)}</ul>
+      </div>
+      <div class="care-block train">
+        <div class="care-head">💛 교육 · 핸들링(컨트롤) 방법</div>
+        <ul class="care-ul">${mkList(d.train)}</ul>
+      </div>
+      <div class="care-block dont">
+        <div class="care-head">🚫 절대 하지 말아야 할 행동</div>
+        <ul class="care-ul">${mkList(d.dont)}</ul>
+      </div>
+      <div class="care-block alert">
+        <div class="care-head">🏥 놓치기 쉬운 아픔 · 응급 신호</div>
+        <ul class="care-ul">${mkList(d.alert)}</ul>
+      </div>
+    `;
+  }
+  document.querySelectorAll("#care-species-grid .sp-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      curCareSp = b.dataset.careSpecies;
+      curCareSub = getSaved("petguide_care_sub_" + curCareSp, "all");
+      save("petguide_care_sp", curCareSp);
+      syncCareUI();
+      renderCare();
+    });
+  });
+
+  // 초기 복원
+  setTab(getSaved("petguide_tab", "food"), false);
+  elQ.value = getSaved("petguide_q", "");
+  const savedCalcSp = getSaved("petguide_calc_calc-species", "dog");
+  elCalcSp.value = SP_NAME[savedCalcSp] ? savedCalcSp : "dog";
+  elWeight.value = getSaved("petguide_calc_calc-weight", "5.0");
+  elStage.value = getSaved("petguide_calc_calc-stage", "neutered");
+  elKcal.value = getSaved("petguide_calc_calc-kcal", "360");
+  elMeals.value = getSaved("petguide_calc_calc-meals", "2");
+
+  syncSpeciesUI();
+  syncFilterUI();
+  syncCalcMode();
+  syncCareUI();
+  renderFoods();
+  calcFood();
+  renderCare();
+})();
+</script>
+</body>
+</html>
