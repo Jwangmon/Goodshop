@@ -9,9 +9,55 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="펫밥체커 — 반려동물 먹어도 돼? · 급여량 · 돌봄 백과">
 <meta property="og:description" content="11종 반려동물 식성·품종별 121가지 음식 판정, 24시 응급 병원 찾기, 사료량 계산기까지 한 번에!">
-<meta property="og:image" content="icon.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:url" content="https://petbab-checker.pages.dev/">
+<meta property="og:site_name" content="펫밥체커">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://petbab-checker.pages.dev/og-image.png">
+<meta property="og:image:secure_url" content="https://petbab-checker.pages.dev/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="펫밥체커 — 우리 아이 이거 먹어도 돼? 121가지 음식 판정">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="펫밥체커 — 반려동물 먹어도 돼? · 급여량 · 돌봄 백과">
+<meta name="twitter:description" content="11종 반려동물 식성·품종별 121가지 음식 판정, 24시 응급 병원 찾기, 사료량 계산기까지 한 번에!">
+<meta name="twitter:image" content="https://petbab-checker.pages.dev/og-image.png">
 <link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "펫밥체커",
+  "alternateName": "Petbab Checker",
+  "url": "https://petbab-checker.pages.dev/",
+  "description": "강아지·고양이·햄스터·토끼·앵무새·고슴도치·거북이·도마뱀·열대어까지 11종 반려동물 121가지 음식 가능 여부, 응급 대처, 사료량 계산기, 품종별 돌봄 가이드를 한눈에 확인하는 무료 웹앱.",
+  "applicationCategory": "LifestyleApplication",
+  "applicationSubCategory": "Pets",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript",
+  "inLanguage": "ko-KR",
+  "isAccessibleForFree": true,
+  "image": "https://petbab-checker.pages.dev/og-image.png",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "KRW"
+  },
+  "featureList": [
+    "11종 반려동물 121가지 음식 먹어도 되는지 판정",
+    "절대 금지 음식 응급 대처법·24시 동물병원 찾기",
+    "반려동물 종류·체중·생애단계별 하루 사료량 계산기",
+    "품종·체형별 돌봄·훈련·교육 가이드",
+    "집사 소통방 먹이 제보·정보 공유"
+  ],
+  "publisher": {
+    "@type": "Organization",
+    "name": "펫밥체커",
+    "url": "https://petbab-checker.pages.dev/"
+  }
+}
+</script>
 <style>
   /*
     Concept:
@@ -84,8 +130,10 @@
     padding: 18px;
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 14px;
   }
+  .header-text { flex: 1 1 160px; min-width: 0; }
   .header-banner img { width: 44px; height: 44px; flex-shrink: 0; }
   .header-banner h1 {
     margin: 0;
@@ -406,6 +454,38 @@
     text-decoration: none; font-size: 12px; font-weight: 800;
   }
 
+  .share-btn {
+    appearance: none; border: 0; cursor: pointer; font-family: inherit; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    min-height: 38px; padding: 0 13px; border-radius: 999px; font-size: 12.5px;
+    background: var(--accent-soft); color: var(--accent);
+    transition: transform 120ms ease-out;
+  }
+  .share-btn:active { transform: scale(0.96); }
+  .header-share-btn {
+    flex-shrink: 0; margin-left: auto; min-height: 36px; padding: 0 12px; font-size: 12px;
+    background: rgba(255, 255, 255, 0.22); color: #FFFFFF;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  }
+  .food-share-row { display: flex; justify-content: flex-end; }
+  .popular-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .popular-label {
+    flex-shrink: 0; font-size: 11.5px; font-weight: 800; color: var(--accent);
+    background: var(--accent-soft); padding: 6px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .popular-row .chips { flex: 1; min-width: 0; }
+  .popular-row .chip { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .popular-row .chip.active { background: var(--accent); color: #FFFFFF; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+    background: var(--text); color: var(--ground);
+    padding: 11px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22); z-index: 999;
+    max-width: calc(100vw - 32px); white-space: nowrap;
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
   .top-comm-banner {
     margin: 0 0 12px; padding: 10px 13px; border-radius: 13px;
     background: var(--surface); border: 1.5px solid var(--accent);
@@ -474,10 +554,11 @@
 <div class="wrap">
   <header class="header-banner">
     <img src="icon.png" alt="펫밥체커" style="border-radius:14px;">
-    <div>
+    <div class="header-text">
       <h1>펫밥체커</h1>
       <p>11종 식성별 먹거리 · 응급대처 · 급여량 · 돌봄·교육 백과</p>
     </div>
+    <button type="button" class="share-btn header-share-btn" id="share-site-btn" aria-label="펫밥체커 링크 공유하기">🔗 공유하기</button>
   </header>
 
   <button type="button" class="top-comm-banner" id="top-comm-banner">
@@ -526,15 +607,23 @@
         <button type="button" class="chip" data-filter="no">절대 금지</button>
       </div>
 
-      <div class="chips" id="quick-foods">
-        <button type="button" class="chip" data-quick="포도">포도</button>
-        <button type="button" class="chip" data-quick="참외">참외·수박</button>
-        <button type="button" class="chip" data-quick="두부">두부</button>
-        <button type="button" class="chip" data-quick="멸치">멸치·고등어</button>
-        <button type="button" class="chip" data-quick="떡">떡·빵·라면</button>
-        <button type="button" class="chip" data-quick="아보카도">아보카도</button>
-        <button type="button" class="chip" data-quick="밀웜">밀웜</button>
-        <button type="button" class="chip" data-quick="완두콩">완두콩</button>
+      <div class="popular-row" aria-label="인기 검색 키워드">
+        <span class="popular-label">🔥 인기 검색</span>
+        <div class="chips" id="quick-foods">
+          <button type="button" class="chip" data-quick="포도">포도</button>
+          <button type="button" class="chip" data-quick="초콜릿">초콜릿</button>
+          <button type="button" class="chip" data-quick="양파">양파</button>
+          <button type="button" class="chip" data-quick="고구마">고구마</button>
+          <button type="button" class="chip" data-quick="수박">수박</button>
+          <button type="button" class="chip" data-quick="닭가슴살">닭가슴살</button>
+          <button type="button" class="chip" data-quick="참외">참외</button>
+          <button type="button" class="chip" data-quick="두부">두부</button>
+          <button type="button" class="chip" data-quick="멸치">멸치·고등어</button>
+          <button type="button" class="chip" data-quick="떡">떡·빵·라면</button>
+          <button type="button" class="chip" data-quick="아보카도">아보카도</button>
+          <button type="button" class="chip" data-quick="밀웜">밀웜</button>
+          <button type="button" class="chip" data-quick="완두콩">완두콩</button>
+        </div>
       </div>
     </section>
 
@@ -730,6 +819,8 @@
     반려동물 개체마다 알레르기·기저질환·체중에 따라 반응이 다를 수 있으므로, 섭취 후 이상 증상이나 응급 상황 발생 시 즉시 가까운 24시 동물병원에 내원하세요.
   </footer>
 </div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function() {
@@ -1759,6 +1850,65 @@ mk("ok","warn","ok","warn","ok","ok","warn","warn","no","ok","no",
   let curFoodSub = getSaved("petguide_food_sub_" + curSpecies, "all");
   let curFilter = getSaved("petguide_filter", "all");
   const elQ = document.getElementById("food-q");
+  const SITE_URL = "https://petbab-checker.pages.dev/";
+
+  // --- 공유하기 (모바일 네이티브 공유 시트 → 미지원 시 링크 복사 + 토스트) ---
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+  function copyFallback(text) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (_) { return false; }
+  }
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => copyFallback(text));
+    }
+    return Promise.resolve(copyFallback(text));
+  }
+  function shareLink(data) {
+    const url = data.url || SITE_URL;
+    if (navigator.share) {
+      navigator.share({ title: data.title, text: data.text, url }).catch((err) => {
+        if (err && err.name === "AbortError") return;
+        copyText(url).then((ok) => showToast(ok ? "링크가 복사됐어요!" : "주소창의 링크를 복사해 공유해 주세요"));
+      });
+      return;
+    }
+    copyText(url).then((ok) => showToast(ok ? "링크가 복사됐어요!" : "주소창의 링크를 복사해 공유해 주세요"));
+  }
+  function foodShareUrl(item) {
+    const key = item.name.replace(/\s*·.*$/, "").replace(/\s*\(.*$/, "").trim();
+    return SITE_URL + "?sp=" + encodeURIComponent(curSpecies) + "&q=" + encodeURIComponent(key);
+  }
+  const shareSiteBtn = document.getElementById("share-site-btn");
+  if (shareSiteBtn) {
+    shareSiteBtn.addEventListener("click", () => {
+      shareLink({
+        title: "펫밥체커 — 반려동물 먹어도 돼? · 급여량 · 돌봄 백과",
+        text: "강아지·고양이부터 앵무새·거북이까지 11종 121가지 음식 판정, 사료량 계산기, 돌봄 백과를 한 번에 확인하세요!",
+        url: SITE_URL
+      });
+    });
+  }
 
   function renderFoodSubtypes() {
     const subs = SUBTYPES[curSpecies] || [{ id: "all", label: "전체 공통" }];
@@ -1857,9 +2007,24 @@ mk("ok","warn","ok","warn","ok","ok","warn","warn","no","ok","no",
           <p class="food-tip"><strong>${SP_NAME[curSpecies]} 급여 팁:</strong> ${item.tip}</p>
           ${emergHtml}
           <div class="food-ad">💡 ${item.ad}</div>
+          <div class="food-share-row">
+            <button type="button" class="share-btn food-share-btn">🔗 공유하기</button>
+          </div>
         </div>
       `;
       card.addEventListener("click", () => card.classList.toggle("open"));
+      const foodShareBtn = card.querySelector(".food-share-btn");
+      if (foodShareBtn) {
+        foodShareBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const label = LABELS[st];
+          shareLink({
+            title: `${item.name} · ${SP_NAME[curSpecies]} ${label} | 펫밥체커`,
+            text: `${SP_NAME[curSpecies]}, ${item.name} 먹어도 될까요? 펫밥체커에서 '${label}' 판정을 확인해 보세요!`,
+            url: foodShareUrl(item)
+          });
+        });
+      }
       list.appendChild(card);
     });
   }
@@ -1890,12 +2055,14 @@ mk("ok","warn","ok","warn","ok","ok","warn","warn","no","ok","no",
       save("petguide_q", elQ.value);
       save("petguide_filter", "all");
       syncFilterUI();
+      document.querySelectorAll("#quick-foods .chip").forEach(c => c.classList.toggle("active", c === b));
       renderFoods();
     });
   });
 
   elQ.addEventListener("input", () => {
     save("petguide_q", elQ.value);
+    document.querySelectorAll("#quick-foods .chip").forEach(c => c.classList.remove("active"));
     renderFoods();
   });
 
@@ -2370,6 +2537,20 @@ mk("ok","warn","ok","warn","ok","ok","warn","warn","no","ok","no",
   // 초기 복원
   setTab(getSaved("petguide_tab", "food"), false);
   elQ.value = getSaved("petguide_q", "");
+  // 공유 링크(?sp=dog&q=포도)로 열린 경우 해당 종·검색어로 바로 보여주기
+  try {
+    const shareParams = new URLSearchParams(location.search);
+    const pQ = shareParams.get("q");
+    const pSp = shareParams.get("sp");
+    if (pSp && SP_NAME[pSp]) { curSpecies = pSp; curFoodSub = getSaved("petguide_food_sub_" + curSpecies, "all"); }
+    if (pQ !== null) { elQ.value = pQ; curFilter = "all"; }
+    if (pQ !== null || pSp) {
+      setTab("food", false);
+      save("petguide_species", curSpecies);
+      save("petguide_filter", curFilter);
+      if (pQ !== null) save("petguide_q", elQ.value);
+    }
+  } catch (_) {}
   const savedCalcSp = getSaved("petguide_calc_calc-species", "dog");
   elCalcSp.value = SP_NAME[savedCalcSp] ? savedCalcSp : "dog";
   elWeight.value = getSaved("petguide_calc_calc-weight", "5.0");
